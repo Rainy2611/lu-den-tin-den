@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Ca {{ r.code }} · Lũ Đến Tin Đến{% endblock %}
+{% block body %}
+<header class="case-header">
+  <div class="case-header-top">
+    <div class="case-header-main">
+      <a class="case-back-link" href="{{ url_for('dashboard') }}">← Quay lại bảng điều phối</a>
+      <div class="case-heading-line">
+        <h1>Ca {{ r.code }}</h1>
+        <span class="badge lg {{ r.priority }}">{{ r.priority }} · {{ pri_label[r.priority] }}</span>
+        <span class="pill s{{ statuses.index(r.status) }}">{{ r.status }}</span>
+        {% if r.verified %}<span class="case-verified">✔ Đã xác minh</span>{% elif r.needs_verification %}<span class="warn">⚑ Cần xác minh</span>{% else %}<span class="case-not-required">Không cần xác minh</span>{% endif %}
+      </div>
+    </div>
+    <div class="case-quick-actions">
+      {% if r.needs_verification and not r.verified %}
+      <form method="post" class="case-verify-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="verify"><input type="hidden" name="note" value=""><button type="submit">Xác minh ca</button></form>
+      {% endif %}
+      <a class="btn sec" href="{{ url_for('print_case', rid=r.id) }}" target="_blank" rel="noopener">In phiếu điều động</a>
+    </div>
+  </div>
+  <div class="case-meta-strip">
+    <div class="case-meta-item"><span>Tiếp nhận &amp; thời gian chờ</span><strong>{{ r.created_at }}</strong><small>{{ wait }} phút đang chờ</small></div>
+    <div class="case-meta-item"><span>Nguồn tin &amp; độ tin cậy AI</span><strong>{{ r.source or 'Chưa rõ nguồn' }} · {{ '%.0f'|format((r.confidence or 0)*100) }}%</strong>{% if r.edited_by_human %}<small class="case-edited-mark">Đã được cán bộ chỉnh sửa</small>{% else %}<small>Đề xuất tự động</small>{% endif %}</div>
+    <div class="case-meta-item"><span>Quy mô &amp; mức ngập</span><strong>{{ r.people_count if r.people_count is not none else 'Chưa rõ' }} người</strong><small>{{ r.water_level or 'Chưa có thông tin mức nước' }}</small></div>
+    <div class="case-meta-item"><span>Đơn vị phụ trách</span><strong>{{ r.assigned_to or 'Chưa phân công' }}</strong><small>Thông tin điều phối hiện tại</small></div>
+  </div>
+</header>
+{% if r.group_id %}<div class="flash case-notice">Tin này đã được gộp vào ca <a href="{{ url_for('case', rid=r.group_id) }}">#{{ r.group_id }}</a>.</div>{% endif %}
+{% if r.priority=='P1' %}<div class="alert case-notice">Ca nguy hiểm tính mạng: liên hệ lực lượng chức năng / cấp cứu <b>112 · 114 · 115</b>. Hệ thống không tự gọi và không tự điều động.</div>{% endif %}
+{% set gps = r|report_gps %}
+<div class="case-grid">
+  <div class="case-col case-col-left">
+    <section class="card case-card case-evidence-card">
+      <div class="case-card-head"><div><p class="eyebrow">HIỆN TRƯỜNG</p><h2>Nội dung tin báo gốc</h2></div><span class="pill s0">Bản gốc</span></div>
+      <div class="case-raw-text">{{ r.raw_text }}</div>
+      {% if r.attachment %}
+      <div class="case-attachment">
+        <h3>Tệp đính kèm</h3>
+        {% if r.attachment.rsplit('.',1)[-1].lower() in ['jpg','jpeg','jfif','png','webp','heic','heif','bmp'] %}<img class="case-media" src="{{ url_for('uploads', name=r.attachment) }}" alt="Ảnh hiện trường đính kèm">{% else %}<audio class="case-audio" controls src="{{ url_for('uploads', name=r.attachment) }}"></audio>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    {% if gps or r.location %}
+    <section class="card case-card case-location-card">
+      <div class="case-card-head"><div><p class="eyebrow">ĐỊNH VỊ</p><h2>Vị trí &amp; bản đồ hiện trường</h2></div>{% if gps %}<button type="button" class="sec" id="toggle-map-btn" aria-expanded="true" onclick="toggleInlineMap()">Ẩn bản đồ</button>{% endif %}</div>
+      {% if gps %}
+      <div class="case-location-meta">
+        <div class="case-location-data"><span>Latitude / Longitude</span><strong><code>{{ gps.lat }}, {{ gps.lon }}</code></strong><small>{{ 'Vị trí GPS' if gps.source == 'gps' else gps.source }}{% if gps.captured_at %} · lấy lúc {{ gps.captured_at }}{% endif %}</small></div>
+        <div class="case-location-data"><span>Sai số &amp; nguồn vị trí</span>{% if gps.accuracy is not none %}<strong class="{{ 'case-accuracy-high' if gps.accuracy <= 50 else ('case-accuracy-medium' if gps.accuracy <= 200 else 'case-accuracy-low') }}">±{{ gps.accuracy|round|int }} m · {{ 'tốt' if gps.accuracy <= 50 else ('trung bình' if gps.accuracy <= 200 else 'cần xác minh') }}</strong>{% else %}<strong>Không rõ sai số</strong>{% endif %}<small>{{ 'Tin cũ · độ chính xác không được lưu' if gps.legacy else 'Người gửi cung cấp · cần xác minh thực tế' }}</small></div>
+      </div>
+      <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'">
+      <div id="inline-map-box" class="case-map"></div>
+      <div class="case-map-actions"><a class="btn sec" id="gmaps-ext-link" href="https://www.google.com/maps?q={{ gps.lat }},{{ gps.lon }}" target="_blank" rel="noopener">Mở trên Google Maps</a><button type="button" class="sec" id="copy-coords-btn">Sao chép tọa độ</button></div>
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s)"></script>
+      {% else %}
+      <div class="case-address-only"><span>Địa chỉ / mô tả vị trí</span><strong>{{ r.location or 'Chưa có địa chỉ' }}</strong><p>Ca này chưa có tọa độ GPS để hiển thị bản đồ trong ứng dụng.</p>{% if r.location %}<a class="btn sec" href="https://www.google.com/maps/search/?api=1&amp;query={{ r.location|urlencode }}" target="_blank" rel="noopener">Tìm địa chỉ trên Google Maps</a>{% endif %}</div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card case-card case-ai-card">
+      <div class="case-card-head"><div><p class="eyebrow">TRÍCH XUẤT TỰ ĐỘNG</p><h2>Phân tích &amp; trích xuất từ AI</h2></div><span class="mute">AI chỉ là đề xuất</span></div>
+      <div class="case-ai-grid">
+        <div class="case-ai-field"><span>Địa điểm trích xuất</span><strong>{{ r.location or 'Chưa xác định' }}</strong></div>
+        <div class="case-ai-field"><span>Số người cần hỗ trợ</span><strong>{{ r.people_count if r.people_count is not none else 'Chưa rõ' }}</strong></div>
+        <div class="case-ai-field"><span>Đối tượng dễ tổn thương</span><div class="case-tag-list">{% for x in vulnerable %}<span class="tag">{{ x }}</span>{% else %}<span class="mute">Chưa ghi nhận</span>{% endfor %}</div></div>
+        <div class="case-ai-field"><span>Dấu hiệu nguy hiểm</span><div class="case-tag-list">{% for x in danger %}<span class="tag case-danger-tag">{{ x }}</span>{% else %}<span class="mute">Chưa ghi nhận</span>{% endfor %}</div></div>
+        <div class="case-ai-field case-ai-wide"><span>Lý do đánh giá ưu tiên</span><strong>{{ r.reason or 'Chưa có lý do được ghi nhận' }}</strong></div>
+        <div class="case-ai-field case-ai-wide"><span>Thông tin còn thiếu cần xác minh</span><strong>{% if missing %}{{ missing|join(', ') }}{% else %}Không có thông tin bổ sung{% endif %}</strong></div>
+      </div>
+      <dl class="case-ai-details"><dt>Mức AI đề xuất</dt><dd><span class="badge {{ r.ai_priority }}">{{ r.ai_priority }}</span>{% if r.ai_priority!=r.priority %} → cán bộ đổi thành <span class="badge {{ r.priority }}">{{ r.priority }}</span>{% endif %}</dd><dt>Độ tin cậy</dt><dd><progress class="case-confidence" value="{{ ((r.confidence or 0)*100)|int }}" max="100">{{ '%.0f'|format((r.confidence or 0)*100) }}%</progress> {{ '%.0f'|format((r.confidence or 0)*100) }}%</dd></dl>
+      {% if r.ai_error %}<p class="danger">Lỗi gọi AI: {{ r.ai_error }}</p>{% endif %}
+      {% if questions %}<h3 class="case-subheading">Câu hỏi gợi ý khi gọi lại</h3><ul>{% for q in questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+    </section>
+  </div>
+
+  <div class="case-col case-col-right">
+    <section class="card case-card case-editor">
+      <div class="case-card-head"><div><p class="eyebrow">ĐIỀU PHỐI</p><h2>Cập nhật &amp; chuẩn hóa thông tin</h2></div></div>
+      <form method="post" class="case-edit-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="save">
+        <div class="case-edit-grid">
+          <label class="case-form-field">Địa điểm chuẩn hóa<input type="text" name="location" value="{{ r.location or '' }}"></label>
+          <label class="case-form-field">Số người<input type="number" name="people_count" min="0" value="{{ r.people_count if r.people_count is not none else '' }}"></label>
+          <label class="case-form-field">Mức ưu tiên<select name="priority">{% for p in ['P1','P2','P3'] %}<option value="{{ p }}" {{ 'selected' if r.priority==p }}>{{ p }} · {{ pri_label[p] }}</option>{% endfor %}</select></label>
+          <label class="case-form-field">Mức nước<input type="text" name="water_level" value="{{ r.water_level or '' }}"></label>
+          <label class="case-form-field case-form-wide">Tổ đội / Cán bộ phụ trách<input type="text" name="assigned_to" value="{{ r.assigned_to or '' }}"></label>
+        </div>
+        <fieldset class="case-needs-fieldset"><legend>Nhu cầu hỗ trợ</legend><div class="case-needs-grid">{% for n in needs_all %}<label class="case-need-item"><input type="checkbox" name="needs" value="{{ n }}" {{ 'checked' if n in needs_sel }}><span>{{ n }}</span></label>{% endfor %}</div></fieldset>
+        <button type="submit" class="case-save-button">Lưu thay đổi</button>
+      </form>
+    </section>
+
+    <section class="card case-card case-status-card">
+      <div class="case-card-head"><div><p class="eyebrow">TIẾN ĐỘ XỬ LÝ</p><h2>Cập nhật trạng thái</h2></div></div>
+      <form method="post" class="case-status-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="status">
+        <select name="status" aria-label="Trạng thái xử lý">{% for s in statuses %}<option {{ 'selected' if r.status==s }}>{{ s }}</option>{% endfor %}</select><button type="submit">Cập nhật trạng thái</button>
+        {% if r.priority=='P1' %}<label class="case-confirm-close"><input type="checkbox" name="confirm_close" value="1"> Tôi xác nhận ca P1 đã được xử lý</label>{% endif %}
+      </form>
+    </section>
+
+    {% if sugg %}
+    <section class="card case-card case-duplicate">
+      <div class="case-card-head"><div><p class="eyebrow">ĐỐI CHIẾU</p><h2>Gợi ý tin trùng</h2></div></div>
+      {% for s in sugg %}<article class="case-duplicate-item"><div class="case-duplicate-summary"><strong>Giống {{ '%.0f'|format(s.score*100) }}%</strong><span>Tin #{{ s.other.id }} · <span class="badge {{ s.other.priority }}">{{ s.other.priority }}</span></span><span>{{ s.other.location or '(thiếu địa chỉ)' }} · {{ s.other.people_count if s.other.people_count is not none else '?' }} người</span></div><p class="case-raw-text case-duplicate-text">{{ s.other.raw_text }}</p><form method="post" class="case-duplicate-actions"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="dup"><input type="hidden" name="sid" value="{{ s.sid }}"><button name="decision" value="merge">Gộp vào ca này</button><button class="sec" name="decision" value="no">Không trùng</button></form></article>{% endfor %}
+      <p class="mute">Gộp sai vẫn có thể tách lại. Nếu tin gộp có mức cao hơn, ca chính tự được nâng mức.</p>
+    </section>
+    {% endif %}
+
+    {% if children %}
+    <section class="card case-card case-children-card"><div class="case-card-head"><div><p class="eyebrow">CÁC TIN LIÊN QUAN</p><h2>Tin đã gộp vào ca này</h2></div></div>
+      {% for c in children %}<div class="case-child-row"><div><strong>#{{ c.id }} · {{ c.created_at }}</strong><span class="badge {{ c.priority }}">{{ c.priority }}</span><p>{{ c.raw_text[:140] }}</p></div><form method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="unmerge"><input type="hidden" name="cid" value="{{ c.id }}"><button class="sec">Tách ra</button></form></div>{% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="card case-card case-timeline-card">
+      <div class="case-card-head"><div><p class="eyebrow">LỊCH SỬ</p><h2>Nhật ký xử lý ca</h2></div></div>
+      <ul class="case-timeline">{% for e in events %}<li class="{{ 'ai' if e.actor=='AI' }}"><time>{{ e.at }} · {{ e.actor }}</time><strong>{{ e.action }}</strong>{% if e.detail %}<span>{{ e.detail }}</span>{% endif %}</li>{% else %}<li class="case-timeline-empty">Chưa có hoạt động.</li>{% endfor %}</ul>
+    </section>
+  </div>
+</div>
+{% if gps %}
+<script>
+  let inlineMap = null;
+  document.addEventListener('DOMContentLoaded', function () {
+    const lat = {{ gps.lat }};
+    const lon = {{ gps.lon }};
+    const acc = {{ gps.accuracy if gps.accuracy is not none else 'null' }};
+    const extLink = document.getElementById('gmaps-ext-link');
+    if (extLink) {
+      extLink.href = 'https://www.google.com/maps?q=' + lat + ',' + lon;
+    }
+    function initMap(attempt){
+      if(typeof L==='undefined'){if(attempt<20)setTimeout(function(){initMap(attempt+1);},300);return;}
+      inlineMap = L.map('inline-map-box').setView([lat, lon], 16);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(inlineMap);
+      L.marker([lat, lon]).addTo(inlineMap)
+        .bindPopup('<b>Vị trí người gửi báo</b><br>' + lat + ', ' + lon + (acc !== null ? '<br>Sai số ±' + Math.round(acc) + ' m' : ''))
+        .openPopup();
+      if (acc !== null && acc > 0) L.circle([lat, lon], {radius: acc, weight: 1}).addTo(inlineMap);
+    }
+    initMap(0);
+    const copyButton = document.getElementById('copy-coords-btn');
+    if (copyButton) copyButton.addEventListener('click', async function () {
+      const value = String(lat) + ', ' + String(lon);
+      try { await navigator.clipboard.writeText(value); copyButton.textContent = 'Đã sao chép tọa độ'; }
+      catch (e) { window.prompt('Sao chép tọa độ:', value); }
+    });
+  });
+
+  function toggleInlineMap() {
+    const box = document.getElementById('inline-map-box');
+    const btn = document.getElementById('toggle-map-btn');
+    if (!box || !btn) return;
+    const isHidden = box.style.display === 'none';
+    box.style.display = isHidden ? 'block' : 'none';
+    btn.setAttribute('aria-expanded', String(isHidden));
+    btn.textContent = isHidden ? 'Ẩn bản đồ' : 'Xem bản đồ';
+    if (isHidden && inlineMap) {
+      setTimeout(function () { inlineMap.invalidateSize(); }, 50);
+    }
+  }
+</script>
+{% endif %}
+{% endblock %}

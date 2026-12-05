@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Sơ đồ quy trình · Lũ Đến Tin Đến{% endblock %}{% block body %}
+<h1>Sơ đồ quy trình: Trigger → Xử lý → AI → Hành động → Kết quả</h1>
+<p class="mute">Trang này để chụp ảnh đưa vào hồ sơ PDF. Màu viền: xanh dương = hệ thống, tím = AI, đỏ = quy tắc an
+  toàn, xanh lá = con người quyết định.</p>
+<div class="flow">
+  <div class="step"><b>1 · TRIGGER · Tin mới đến</b><small>Biểu mẫu QR · cán bộ dán từ nhóm chat · ảnh · ghi âm · nhập
+      hộ qua điện thoại</small></div>
+  <div class="arrow">↓</div>
+  <div class="step"><b>2 · XỬ LÝ · Lưu nội dung gốc</b><small>Tạo mã tin, ghi thời gian và nguồn, lưu tệp đính kèm
+      (không sửa nội dung gốc)</small></div>
+  <div class="arrow">↓</div>
+  <div class="step ai"><b>3 · AI (Gemini) · Trích xuất có cấu trúc</b><small>Địa điểm, số người, nhóm dễ tổn thương, nhu
+      cầu, mức nước, dấu hiệu nguy hiểm → đề xuất P1/P2/P3 + lý do + độ tin cậy + trường còn thiếu</small></div>
+  <div class="arrow">↓</div>
+  <div class="step safe"><b>4 · KIỂM TRA AN TOÀN · Kết quả Gemini được giữ nguyên khi thành công</b><small>Khi chạy rules hoặc Gemini dự phòng, từ khóa nguy hiểm có thể nâng mức lên P1; thiếu thông tin hoặc độ tin cậy thấp → gắn cờ xác minh</small></div>
+  <div class="arrow">↓</div>
+  <div class="step"><b>5 · KIỂM TRA TRÙNG · Chỉ đề xuất</b><small>So khu vực, số thôn, nội dung, số người; người vận
+      hành xác nhận gộp hoặc từ chối; có thể tách lại</small></div>
+  <div class="arrow">↓</div>
+  <div class="step"><b>6 · HÀNH ĐỘNG · Bảng điều phối</b><small>Tự động phân luồng xử lý và xếp thứ tự theo mức độ ưu
+      tiên &amp; thời gian chờ:</small>
+    <div class="branch">
+      <div class="b-red"><b>Mức P1:</b> Gọi ngay 112 / 114 / 115</div>
+      <div class="b-amber"><b>Độ tin cậy thấp:</b> Gắn cờ cần xác minh</div>
+      <div class="b-blue"><b>Thiếu địa chỉ:</b> Gợi ý câu hỏi gọi lại</div>
+      <div class="b-violet"><b>Nghi trùng lặp:</b> Đề xuất gộp ca</div>
+      <div class="b-rose"><b>Chờ quá lâu:</b> Bật cảnh báo quá hạn</div>
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step human"><b>7 · CON NGƯỜI QUYẾT ĐỊNH</b><small>Xác minh · sửa thông tin · phân công đội · đóng ca (P1
+      cần tick xác nhận) · mọi thay đổi ghi nhật ký</small></div>
+  <div class="arrow">↓</div>
+  <div class="step"><b>8 · KẾT QUẢ</b><small>Trạng thái ca · thống kê · bản in dự phòng · xuất CSV · đo độ chính xác
+      bằng bộ dữ liệu kiểm thử</small></div>
+</div>{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Đã tiếp nhận tin báo · Lũ Đến Tin Đến{% endblock %}{% block body %}
+<section class="card receipt" aria-labelledby="receipt-title">
+  <div class="receipt-head">
+    <p class="receipt-kicker">BIÊN NHẬN TIN CẦU CỨU</p>
+    <h1 id="receipt-title">Đã nhận tin báo</h1>
+    <p>Thông tin đã được chuyển đến tổ trực để xem xét.</p>
+  </div>
+  <div class="receipt-body">
+    <p class="mute">Mã tin báo của bạn</p>
+    <div class="receipt-code"><strong id="receipt-code">{{ code }}</strong><button type="button" class="sec" id="copy-code">📋 Sao chép mã tin</button></div>
+    <p id="copy-feedback" class="receipt-feedback" aria-live="polite">Hãy chụp màn hình để lưu mã tin và giữ điện thoại sẵn sàng liên lạc.</p>
+    <div class="alert"><b>Đang nguy hiểm đến tính mạng?</b> Gọi trực tiếp lực lượng khẩn cấp. Biểu mẫu này không tự gọi thay bạn.</div>
+    <div class="receipt-emergency" aria-label="Số điện thoại khẩn cấp">
+      <a class="btn danger" href="tel:112">Gọi 112</a><a class="btn danger" href="tel:114">Gọi 114</a><a class="btn danger" href="tel:115">Gọi 115</a>
+    </div>
+    <div class="receipt-actions"><a class="btn sec" href="{{ url_for('submit') }}">Gửi thêm tin báo khác</a></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('copy-code').addEventListener('click',function(){
+  var code=document.getElementById('receipt-code').textContent.trim(),feedback=document.getElementById('copy-feedback');
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(code).then(function(){feedback.textContent='Đã sao chép mã tin!';}).catch(function(){feedback.textContent='Không thể sao chép tự động. Hãy chọn và lưu mã tin phía trên.';});}
+  else{var range=document.createRange();range.selectNodeContents(document.getElementById('receipt-code'));var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);feedback.textContent='Hãy sao chép mã tin đang được chọn.';}
+});
+</script>{% endblock %}

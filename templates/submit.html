@@ -1,0 +1,204 @@
+{% extends "base.html" %}{% block title %}Gửi tin báo mưa lũ · Lũ Đến Tin Đến{% endblock %}{% block body %}
+<div class="sub-wrap">
+  <div class="sub-head">
+    <h1>Gửi tin báo mưa lũ</h1>
+    <p>Thông tin được AI phân loại ưu tiên và chuyển ngay đến tổ trực cứu hộ</p>
+  </div>
+
+  <div class="card big">
+    <div class="alert">
+      <b>Đang nguy hiểm đến tính mạng?</b> Gọi ngay <b>112</b> (cứu nạn) · <b>114</b> (cứu hộ - cứu nạn) · <b>115</b> (cấp cứu). Biểu mẫu này <u>không tự gọi</u> thay bạn.
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="f"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <div class="sub-step">
+        <div class="sub-lbl"><span class="sub-num">1</span> Nội dung tình huống <small>(địa chỉ, số người, mức nước)</small></div>
+        <textarea name="text" id="txt" rows="4" placeholder="Ví dụ: Nhà tôi ở thôn 2, xã Hòa Tiến... nước vào nhà ngang bụng, có 4 người trong đó có 1 cụ già, cần giúp di chuyển...">{{ text or '' }}</textarea>
+        <div class="examples">
+          <span class="mute">Điền mẫu nhanh:</span>
+          <button type="button" class="sec" data-ex="Nhà tôi ở thôn 3, xã Hòa Tiến, nước vào nhà ngang đầu gối, có 5 người trong đó 1 cụ già 80 tuổi và 1 trẻ nhỏ, cần di dời.">Nhà bị ngập</button>
+          <button type="button" class="sec" data-ex="Tổ 6, phường Hòa Khánh: 3 người bị cô lập từ sáng, hết nước uống và sữa cho bé 2 tuổi, cần tiếp tế.">Cần nhu yếu phẩm</button>
+        </div>
+      </div>
+
+      <div class="sub-step">
+        <div class="sub-lbl"><span class="sub-num">2</span> Ảnh hiện trường hoặc ghi âm <small>(không bắt buộc)</small></div>
+        <label class="dropzone" for="file-in"><span class="drop-icon" aria-hidden="true">📷<small>🎙</small></span><span class="drop-copy"><b>Chọn ảnh hiện trường hoặc ghi âm</b><small>Chạm để mở thư viện ảnh, máy ảnh hoặc tệp âm thanh · tối đa 12 MB</small></span></label>
+        <input type="file" name="file" id="file-in" accept="image/*,audio/*,.heic,.heif,.jfif,.bmp">
+        <div class="file-meta" id="file-meta" hidden><span id="file-name"></span><button type="button" class="sec" id="file-clear">Xóa tệp</button></div>
+        <div id="preview-box"><img id="preview-img" alt="Xem trước ảnh"></div>
+      </div>
+
+      <div class="sub-step">
+        <div class="sub-lbl"><span class="sub-num">3</span> Số điện thoại để tổ trực gọi lại <span class="req">*</span></div>
+        <input type="tel" name="contact" id="contact" value="{{ contact or '' }}" placeholder="Ví dụ: 0912 345 678" required>
+      </div>
+
+      <div class="sub-step">
+        <div class="sub-lbl"><span class="sub-num">4</span> Vị trí của bạn <small>(không bắt buộc, nhưng giúp cứu hộ tìm nhanh hơn)</small></div>
+        <input type="hidden" name="latitude" id="lat" value="{{ latitude or '' }}">
+        <input type="hidden" name="longitude" id="lon" value="{{ longitude or '' }}">
+        <input type="hidden" name="location_accuracy" id="acc" value="{{ location_accuracy or '' }}">
+        <input type="hidden" name="location_captured_at" id="capat" value="{{ location_captured_at or '' }}">
+        <input type="hidden" name="location_source" id="loc-source" value="{{ location_source or 'gps' }}">
+        <input type="hidden" name="client_sent_at" id="sentat" value="">
+        <div class="sub-gps-box">
+          <button type="button" id="gpsbtn">📍 Lấy vị trí GPS hiện tại</button>
+          <span id="gpsmsg" class="gps-status">Không bắt buộc. Nếu không lấy được GPS, hãy nhập địa chỉ bên dưới.</span>
+        </div>
+        <p class="submit-address-label"><b>Địa chỉ hoặc mô tả vị trí</b> <span class="mute">(thôn/xóm, xã/phường, gần mốc nào...)</span></p>
+        <input type="text" name="manual_location" id="manual-loc" maxlength="300" value="{{ manual_location or '' }}" placeholder="Ví dụ: Tổ 6, phường Hòa Khánh, gần chợ Hòa Khánh">
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'">
+<div id="submit-map-wrap" class="submit-map-wrap">
+  <div class="mute submit-map-coord" id="submit-map-coord"></div>
+  <p class="map-hint">Kéo thả ghim xanh trên bản đồ nếu vị trí chưa đúng hẳn nóc nhà của bạn.</p>
+  <div id="submit-map-box" class="submit-map-box"></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+ onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s)"></script>
+</div>
+      <button type="submit" id="sendbtn">Gửi tin báo khẩn cấp</button>
+      <p class="mute submit-privacy-note">Thông tin bảo mật chỉ dành cho tổ trực cứu hộ. Đây là bản demo trên dữ liệu giả lập.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+var txt=document.getElementById('txt'),gpsMsg=document.getElementById('gpsmsg'),gpsBtn=document.getElementById('gpsbtn');
+document.querySelectorAll('[data-ex]').forEach(function(b){b.onclick=function(){txt.value=b.dataset.ex;txt.focus();};});
+var fileInput=document.getElementById('file-in'),fileMeta=document.getElementById('file-meta'),fileName=document.getElementById('file-name');
+fileInput.onchange=function(e){
+  var f=e.target.files[0],box=document.getElementById('preview-box'),img=document.getElementById('preview-img');
+  if(!f){fileMeta.hidden=true;box.style.display='none';return;}
+  fileName.textContent=f.name+' · '+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+' KB':(f.size/1048576).toFixed(1)+' MB');
+  fileMeta.hidden=false;
+  if(f.type.startsWith('image/')){if(img.src.startsWith('blob:'))URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(f);box.style.display='block';}else{box.style.display='none';}
+};
+document.getElementById('file-clear').onclick=function(){var img=document.getElementById('preview-img');if(img.src.startsWith('blob:'))URL.revokeObjectURL(img.src);fileInput.value='';fileMeta.hidden=true;document.getElementById('preview-box').style.display='none';img.removeAttribute('src');};
+let submitMap = null;
+let submitMarker = null;
+let submitCircle = null;
+var latEl=document.getElementById('lat'),lonEl=document.getElementById('lon'),accEl=document.getElementById('acc'),capEl=document.getElementById('capat');
+
+function pad2(n){return (n<10?'0':'')+n;}
+function fmtTime(ms){var d=new Date(ms);return pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds());}
+function accQuality(acc){
+  if(acc==null||!isFinite(acc)) return {t:'không rõ sai số',c:'#92400e',warn:true};
+  if(acc<=50) return {t:'sai số ±'+Math.round(acc)+' m (tốt)',c:'#15803d',warn:false};
+  if(acc<=200) return {t:'sai số ±'+Math.round(acc)+' m (trung bình)',c:'#92400e',warn:false};
+  return {t:'sai số ±'+Math.round(acc)+' m (thấp)',c:'#b91c1c',warn:true};
+}
+function validCoords(lat,lon){return isFinite(lat)&&isFinite(lon)&&!(Math.abs(lat)<1e-6&&Math.abs(lon)<1e-6)&&lat>=8&&lat<=23.5&&lon>=102&&lon<=110.5;}
+
+function showSubmitMap(lat, lon, acc, attempt) {
+  const wrap = document.getElementById('submit-map-wrap');
+  const label = document.getElementById('submit-map-coord');
+  if (!wrap) return;
+  if (typeof L === 'undefined') {
+    if ((attempt||0)<20) setTimeout(function(){showSubmitMap(lat,lon,acc,(attempt||0)+1);},300);
+    return;
+  }
+  wrap.style.display = 'block';
+  if (label) {
+    label.textContent = '✔ Đã ghim tọa độ: ' + lat.toFixed(5) + ', ' + lon.toFixed(5) +
+      ' (có thể kéo ghim xanh để chỉnh vị trí)';
+  }
+  if (!submitMap) {
+    submitMap = L.map('submit-map-box').setView([lat, lon], 16);
+    L.tileLayer('https://' + 'tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(submitMap);
+    submitMarker = L.marker([lat, lon], {draggable:true}).addTo(submitMap);
+    submitMarker.on('dragend',function(){
+      var pt=submitMarker.getLatLng();
+      if(!validCoords(pt.lat,pt.lng)){
+        submitMarker.setLatLng([parseFloat(latEl.value),parseFloat(lonEl.value)]);
+        gpsMsg.textContent='Vị trí ghim phải nằm trong phạm vi Việt Nam.';return;
+      }
+      applyGps(pt.lat,pt.lng,accEl.value?parseFloat(accEl.value):null,
+        capEl.value?parseFloat(capEl.value):null,'gps_adjusted');
+    });
+  } else {
+    submitMap.setView([lat, lon], 16);
+    submitMarker.setLatLng([lat, lon]);
+  }
+  if (submitCircle) { submitMap.removeLayer(submitCircle); submitCircle = null; }
+  if (acc != null && isFinite(acc) && acc > 0) {
+    submitCircle = L.circle([lat, lon], {radius: acc, weight: 1}).addTo(submitMap);
+  }
+  setTimeout(function() { submitMap.invalidateSize(); }, 50);
+}
+
+function clearGps(){
+  latEl.value='';lonEl.value='';accEl.value='';capEl.value='';
+  document.getElementById('loc-source').value='gps';
+  gpsBtn.classList.remove('ok');gpsBtn.textContent='📍 Lấy vị trí GPS hiện tại';
+  var wrap=document.getElementById('submit-map-wrap');if(wrap)wrap.style.display='none';
+}
+function gpsFail(text){
+  clearGps();
+  gpsMsg.classList.remove('is-loading','is-locked');gpsMsg.classList.add('is-review');
+  gpsMsg.style.color='#b91c1c';
+  gpsMsg.textContent=text+' Bạn vẫn có thể gửi tin: hãy nhập địa chỉ hoặc mô tả vị trí bên dưới.';
+}
+function applyGps(lat,lon,acc,capMs,source){
+  if(!validCoords(lat,lon)){gpsFail('Vị trí GPS nằm ngoài phạm vi Việt Nam.');return;}
+  latEl.value=lat.toFixed(6);lonEl.value=lon.toFixed(6);
+  document.getElementById('loc-source').value=source||'gps';
+  accEl.value=(acc!=null&&isFinite(acc))?acc.toFixed(1):'';
+  capEl.value=capMs?String(capMs):'';
+  var q=accQuality(acc);
+  gpsMsg.classList.remove('is-loading','is-review');gpsMsg.classList.add(q.warn?'is-review':'is-locked');
+  gpsBtn.classList.add('ok');gpsBtn.textContent='✔ Đã lấy vị trí GPS';
+  gpsMsg.style.color=q.c;
+  gpsMsg.textContent='Tọa độ: '+lat.toFixed(5)+', '+lon.toFixed(5)+' · '+q.t+(capMs?' · lấy lúc '+fmtTime(capMs):'')+
+    (q.warn?'. Vị trí chưa chính xác - hãy nhập thêm địa chỉ bên dưới.':'');
+  showSubmitMap(lat,lon,acc);
+}
+
+function getGps(){
+  if(!navigator.geolocation){gpsFail('Thiết bị/trình duyệt không hỗ trợ định vị.');return;}
+  if(window.isSecureContext===false){gpsFail('Trình duyệt chỉ cho lấy vị trí khi trang chạy bằng HTTPS (hoặc localhost).');return;}
+  gpsMsg.style.color='';gpsMsg.classList.remove('is-locked','is-review');gpsMsg.classList.add('is-loading');gpsMsg.textContent='Đang dò vệ tinh và chọn tọa độ chính xác nhất...';gpsBtn.disabled=true;
+  var best=null,watchId=null,done=false,timer=null;
+  function finish(sample){
+    if(done)return;done=true;if(timer)clearTimeout(timer);
+    if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+    if(sample){gpsBtn.disabled=false;applyGps(sample.coords.latitude,sample.coords.longitude,sample.coords.accuracy,sample.timestamp||Date.now(),'gps');return;}
+    navigator.geolocation.getCurrentPosition(function(p){
+      gpsBtn.disabled=false;
+      if(!validCoords(p.coords.latitude,p.coords.longitude)){gpsFail('Thiết bị trả về vị trí ngoài phạm vi Việt Nam.');return;}
+      applyGps(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.timestamp||Date.now(),'gps');
+    },function(e){gpsBtn.disabled=false;gpsFail(e.code===1?'Bạn đã từ chối quyền vị trí.':'Không lấy được GPS; bạn vẫn có thể nhập địa chỉ bằng chữ.');},
+      {enableHighAccuracy:false,timeout:12000,maximumAge:0});
+  }
+  watchId=navigator.geolocation.watchPosition(function(p){
+    if(!validCoords(p.coords.latitude,p.coords.longitude))return;
+    if(!best||p.coords.accuracy<best.coords.accuracy)best=p;
+    if(best.coords.accuracy<=25)finish(best);
+  },function(e){if(e.code===1)finish(null);else if(best)finish(best);},{enableHighAccuracy:true,timeout:6000,maximumAge:0});
+  timer=setTimeout(function(){finish(best);},6000);
+}
+gpsBtn.onclick=function(){getGps();};
+
+// Khôi phục GPS nếu form bị trả về do lỗi khác
+if(latEl.value&&lonEl.value){
+  var _la=parseFloat(latEl.value),_lo=parseFloat(lonEl.value),_ac=accEl.value?parseFloat(accEl.value):null,_cp=capEl.value?parseFloat(capEl.value):null;
+  if(validCoords(_la,_lo))applyGps(_la,_lo,_ac,_cp);else clearGps();
+}
+
+document.getElementById('f').onsubmit=function(e){
+  var p=document.getElementById('contact').value.replace(/[\s.\-]/g,'');
+  if(!/^(\+84|84|0)\d{8,10}$/.test(p)){alert('Vui lòng nhập số điện thoại hợp lệ (ví dụ 0912345678).');e.preventDefault();return;}
+  // GPS không bắt buộc. Nếu tọa độ có nhưng sai thì bỏ đi, không chặn việc gửi tin.
+  if(latEl.value||lonEl.value){
+    if(!validCoords(parseFloat(latEl.value),parseFloat(lonEl.value)))clearGps();
+  }
+  document.getElementById('sentat').value=String(Date.now());
+  var btn=document.getElementById('sendbtn');btn.disabled=true;btn.setAttribute('aria-busy','true');btn.textContent='Đang gửi tin báo…';
+  window.setTimeout(function(){btn.disabled=false;btn.removeAttribute('aria-busy');btn.textContent='Gửi lại tin báo';},15000);
+};
+window.addEventListener('pageshow',function(){var btn=document.getElementById('sendbtn');if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');btn.textContent='Gửi tin báo khẩn cấp';}});
+</script>{% endblock %}

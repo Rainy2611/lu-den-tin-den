@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Đăng ký cán bộ · Lũ Đến Tin Đến{% endblock %}
+
+{% block body %}
+<div class="auth-layout"><div class="card big auth-card">
+    <span class="auth-mark" aria-hidden="true">＋</span>
+    <h1>Đăng ký tài khoản tổ trực</h1>
+
+    <p class="mute auth-intro">
+        Tài khoản mới cần được Quản trị viên (Admin) phê duyệt trước khi đăng nhập.
+    </p>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert auth-feedback">
+          {{ messages }}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <p>
+            Tên đăng nhập <span class="req">*</span>
+            <input
+                type="text"
+                name="username"
+                placeholder="Ví dụ: canbo1"
+                minlength="2"
+                maxlength="32"
+                pattern="[a-zA-Z0-9_]+"
+                title="Chỉ dùng chữ cái không dấu, số và dấu gạch dưới (không chứa khoảng trắng)"
+                required
+                autofocus
+            >
+        </p>
+
+        <label class="field-label">
+            Mã PIN / Mật khẩu (tối thiểu 4 ký tự) <span class="req">*</span>
+            <div class="pin-field"><input id="register-pin"
+                type="password"
+                name="pin"
+                placeholder="Nhập mã PIN / Mật khẩu"
+                minlength="4"
+                required
+            ><button type="button" class="sec" data-toggle-pin aria-label="Hiện mã PIN">👁</button></div>
+        </label>
+
+        <label class="field-label">
+            Nhập lại mã PIN / Mật khẩu <span class="req">*</span>
+            <div class="pin-field"><input id="register-pin-confirm"
+                type="password"
+                name="pin_confirm"
+                placeholder="Nhập lại mã PIN / Mật khẩu"
+                minlength="4"
+                required
+            ><button type="button" class="sec" data-toggle-pin aria-label="Hiện mã PIN">👁</button></div>
+        </label>
+
+        <button type="submit" class="auth-submit">
+            Gửi yêu cầu đăng ký
+        </button>
+    </form>
+
+    <p class="auth-footer">
+        Đã có tài khoản? <a href="{{ url_for('login') }}">Đăng nhập tại đây</a>
+    </p>
+</div></div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Quản lý cán bộ · Lũ Đến Tin Đến{% endblock %}
+
+{% block body %}
+<h1>Quản lý &amp; Phê duyệt tài khoản cán bộ</h1>
+<p class="mute">Cấp tài khoản mới hoặc phê duyệt yêu cầu tham gia tổ trực cứu hộ.</p>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <div class="card admin-flash">
+      {{ messages[0] }}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div class="card">
+  <h2>+ Cấp nhanh tài khoản cán bộ mới</h2>
+  <form method="post" class="admin-create-grid"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+    <label class="admin-field">Tên đăng nhập <input type="text" name="username" placeholder="Tên đăng nhập (vd: canbo1)" minlength="2" maxlength="32" required></label>
+    <label class="admin-field">Mã PIN <div class="pin-field"><input type="password" name="pin" placeholder="PIN / Mật khẩu (tối thiểu 4 ký tự)" minlength="4" required><button type="button" class="sec" data-toggle-pin aria-label="Hiện mã PIN">👁</button></div></label>
+    <label class="admin-field">Vai trò <select name="role">
+      <option value="staff">Cán bộ điều phối</option>
+      <option value="admin">Quản trị viên (Admin)</option>
+    </select></label>
+    <button type="submit">Cấp tài khoản</button>
+  </form>
+</div>
+
+<div class="card admin-table-wrap">
+  <table class="resp user-table">
+    <thead>
+      <tr>
+        <th>Tên đăng nhập</th>
+        <th>Vai trò</th>
+        <th>Ngày tạo</th>
+        <th>Trạng thái</th>
+        <th>Thao tác quản lý</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td data-label="Tên đăng nhập"><b>{{ u.username }}</b></td>
+        <td data-label="Vai trò">
+          <span class="tag">
+            {{ 'Quản trị viên' if u.role == 'admin' else 'Cán bộ điều phối' }}
+          </span>
+        </td>
+        <td data-label="Ngày tạo" class="mute">{{ u.created_at }}</td>
+        <td data-label="Trạng thái">
+          {% if u.approved %}
+            <span class="pill s3">✔ Đã kích hoạt</span>
+          {% else %}
+            <span class="pill s2">⏳ Chờ duyệt</span>
+          {% endif %}
+        </td>
+        <td data-label="Thao tác quản lý">
+          <div class="user-actions">
+            <!-- Form đổi mật khẩu / mã Mã PIN cho tất cả tài khoản (bao gồm cả admin) -->
+            <form method="post" class="user-action-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="uid" value="{{ u.id }}">
+              <div class="pin-field"><input type="password" name="new_pin" placeholder="Mã PIN mới" minlength="4" class="user-pin-input" required><button type="button" class="sec" data-toggle-pin aria-label="Hiện mã PIN">👁</button></div>
+              <button name="action" value="reset_pin" class="sec">Đổi PIN</button>
+            </form>
+
+            <!-- Các nút duyệt, tạm khóa, xóa (chỉ áp dụng cho tài khoản khác admin) -->
+            {% if u.username != 'admin' %}
+            <form method="post" class="user-action-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="uid" value="{{ u.id }}">
+              {% if not u.approved %}
+                <button name="action" value="approve">Duyệt ngay</button>
+              {% else %}
+                <button name="action" value="revoke" class="sec">Tạm khóa</button>
+              {% endif %}
+              <button name="action" value="delete" class="danger" 
+                      onclick="return confirm('Xóa tài khoản ' + {{ u.username | tojson }} + '?')">Xóa</button>
+            </form>
+            {% else %}
+              <span class="mute user-root-label">(Tài khoản gốc)</span>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="mute user-empty">
+          Chưa có tài khoản cán bộ nào trong hệ thống.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

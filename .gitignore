@@ -1,0 +1,46 @@
+.env
+__pycache__/
+uploads/*
+!uploads/.gitkeep
+data/app.db
+.venv/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Database and private data
+*.db
+*.sqlite
+*.sqlite3
+instance/
+backups/
+*.bak
+
+# Uploaded citizen data
+uploads/
+data/uploads/
+private_uploads/
+
+# Logs
+*.log
+logs/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+

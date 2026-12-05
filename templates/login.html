@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Đăng nhập · Lũ Đến Tin Đến{% endblock %}
+
+{% block body %}
+<div class="auth-layout"><div class="card big auth-card">
+    <span class="auth-mark" aria-hidden="true">⌑</span>
+    <h1>Đăng nhập tổ trực</h1>
+
+    <p class="mute auth-intro">
+        Dành cho cán bộ điều phối hệ thống.
+    </p>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert auth-feedback">
+          {{ messages[0] }}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <p>
+            Tên đăng nhập
+            <input
+                type="text"
+                name="username"
+                placeholder="Nhập tên đăng nhập (vd: admin)"
+                required
+                autofocus
+            >
+        </p>
+
+        <label class="field-label">
+            Mã PIN / Mật khẩu
+            <div class="pin-field"><input id="login-pin"
+                type="password"
+                name="pin"
+                placeholder="Nhập mã PIN"
+                required
+            ><button type="button" class="sec" data-toggle-pin aria-label="Hiện mã PIN">👁</button></div>
+        </label>
+
+        <button type="submit" class="auth-submit">
+            Đăng nhập
+        </button>
+    </form>
+
+    <p class="auth-footer">
+        Cán bộ mới tham gia trực? <a href="{{ url_for('register') }}">Đăng ký tài khoản</a>
+    </p>
+</div></div>
+{% endblock %}

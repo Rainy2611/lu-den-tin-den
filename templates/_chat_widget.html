@@ -1,0 +1,117 @@
+{# Chatbox nổi góc dưới bên phải. Người dân: chat với trợ lý/cán bộ. Cán bộ (đăng nhập sẵn có): danh sách + trả lời +
+tạo ca. #}
+<button id="cw-btn" type="button" aria-controls="cw" aria-expanded="false"
+  aria-label="Mở chat{% if session.user %} (hộp thư cán bộ){% endif %}"><svg viewBox="0 0 24 24" width="26" height="26"
+    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true">
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L3 20.5l1.5-4.9A8 8 0 1 1 21 12z" />
+  </svg><span class="bd" id="cw-bd">0</span></button>
+<section id="cw" role="dialog" aria-labelledby="cw-title" aria-describedby="cw-sub">
+  <div class="cw-h"><span class="st" title="Đang hoạt động"></span>
+    <div class="t"><span id="cw-title">Trò chuyện với tổ trực</span><small id="cw-sub">Trợ lý tự động + cán bộ
+        trực</small></div>
+    <button type="button" id="cw-back" aria-label="Quay lại danh sách" style="display:none">‹</button>
+    <button type="button" id="cw-min" aria-label="Thu nhỏ" title="Thu nhỏ">–</button>
+    <button type="button" id="cw-x" aria-label="Đóng" title="Đóng">×</button>
+  </div>
+  <div class="cw-tools" id="cw-tools" style="display:none"><button type="button" id="cw-case">+ Tạo ca</button><button
+      type="button" id="cw-close">Đóng chat</button><a id="cw-link" href="#" style="display:none"></a></div>
+  <div class="cw-list" id="cw-list" style="display:none"></div>
+  <div class="cw-m" id="cw-m" aria-live="polite"></div>
+  <div class="cw-note" id="cw-note">Nguy hiểm tính mạng: gọi ngay <b>112 / 114 / 115</b>. Enter = gửi, Shift+Enter =
+    xuống dòng.</div>
+  <form class="cw-f" id="cw-f"><textarea id="cw-t" maxlength="1000" rows="1" placeholder="Nhập tin nhắn…"
+      aria-label="Nội dung tin nhắn"></textarea><button id="cw-s">Gửi</button></form>
+</section>
+<script>
+  (function () {
+    var OFF = {{ 'true' if session.user else 'false' }}, U = {
+    send: "{{ url_for('chat.api_send') }}", poll: "{{ url_for('chat.api_poll') }}", sess: "{{ url_for('chat.api_sessions') }}",
+    opoll: "{{ url_for('chat.api_o_poll') }}", reply: "{{ url_for('chat.api_o_reply') }}", mk: "{{ url_for('chat.api_o_create_case') }}", cl: "{{ url_for('chat.api_o_close') }}"
+  };
+  var $ = function (i) { return document.getElementById(i) }, box = $("cw"), btn = $("cw-btn"), M = $("cw-m"), T = $("cw-t");
+  var K = "ldtd_chat_token", tok = null, last = 0, sel = null, unread = 0, seenIds = {};
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } }
+  try { tok = localStorage.getItem(K) } catch (e) { }
+  function J(u, b) { return fetch(u, b ? { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": "{{ csrf_token() }}" }, body: JSON.stringify(b) } : {}).then(function (r) { return r.json().then(function (j) { j._ok = r.ok; return j }) }) }
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e }
+  var lastDay = null;
+  function fmt(at) { at = at || ""; var d = at.slice(0, 10), today = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n }, t = today.getFullYear() + "-" + p(today.getMonth() + 1) + "-" + p(today.getDate()); return { day: d === t ? "Hôm nay" : d.split("-").reverse().join("/"), hm: at.slice(11, 16) } }
+  function add(x, mine) {
+    var f = fmt(x.at); if (f.day !== lastDay) { lastDay = f.day; M.appendChild(el("div", "cw-day", f.day)) }
+    var d = el("div", "cm " + (mine ? "me" : "ot") + (x.sender === "cán bộ" ? " off" : ""));
+    if (!mine) { d.appendChild(el("b", null, x.sender === "bot" ? "Trợ lý" : (x.sender === "cán bộ" ? "Cán bộ trực" : "Người dân"))) }
+    d.appendChild(document.createTextNode(x.text)); d.appendChild(el("small", null, f.hm)); M.appendChild(d); M.scrollTop = M.scrollHeight
+  }
+  function isOpen() { return box.classList.contains("open") && !box.classList.contains("min") }
+  function badge(n) { unread = n; $("cw-bd").textContent = n > 99 ? "99+" : n; btn.classList.toggle("new", n > 0) }
+  function state() { ss("cw_state", box.classList.contains("open") ? (box.classList.contains("min") ? "min" : "open") : "closed") }
+  function setOpen(o, min) {
+    box.classList.toggle("open", o); box.classList.toggle("min", !!min && o); btn.setAttribute("aria-expanded", o); state();
+    if (o && !min) { if (!OFF) badge(0); OFF ? refreshList() : poll(); setTimeout(function () { (sel || !OFF) && T.focus() }, 50) }
+  }
+  btn.onclick = function () { setOpen(!box.classList.contains("open"), false) };
+  $("cw-x").onclick = function () { setOpen(false) };
+  $("cw-min").onclick = function () { var m = !box.classList.contains("min"); setOpen(true, m) };
+  $("cw-title").parentNode.onclick = function () { if (box.classList.contains("min")) setOpen(true, false) };
+  function autosize() { T.style.height = "42px"; T.style.height = Math.min(T.scrollHeight, 100) + "px" } T.oninput = autosize;
+  $("cw-f").onsubmit = function (e) { e.preventDefault(); send() };
+  T.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send() } };
+  /* ---------- NGƯỜI DÂN ---------- */
+  function welcome() { add({ sender: "bot", text: "Xin chào! Bạn cần hỗ trợ hoặc muốn báo tình hình? Cứ nhắn vào đây. Nếu nguy hiểm tính mạng, hãy gọi ngay 112 / 114 / 115.", at: "" }, false) }
+  function poll() {
+    if (!tok || OFF) return; fetch(U.poll + "?after=" + last, { headers: { "X-Chat-Token": tok } }).then(function (r) { return r.json() }).then(function (j) {
+      var n = 0; (j.messages || []).forEach(function (x) { if (seenIds[x.id]) return; seenIds[x.id] = 1; add(x, x.sender === "dân"); last = Math.max(last, x.id); if (x.sender !== "dân") n++ });
+      if (n && !isOpen()) badge(unread + n)
+    }).catch(function () { })
+  }
+  function send() {
+    var t = T.value.trim(); if (!t) return; T.value = ""; autosize(); $("cw-s").disabled = true;
+    var body = OFF ? { sid: sel, text: t } : { token: tok, text: t };
+    J(OFF ? U.reply : U.send, body).then(function (j) {
+      $("cw-s").disabled = false;
+      if (!j._ok) { add({ sender: "bot", text: j.error || "Không gửi được, thử lại.", at: "" }, false); return }
+      if (OFF) { poll_o(); return }
+      if (!tok) { tok = j.token; try { localStorage.setItem(K, tok) } catch (e) { } M.innerHTML = ""; lastDay = null; last = 0; seenIds = {} } poll()
+    })
+      .catch(function () { $("cw-s").disabled = false; add({ sender: "bot", text: "Mất kết nối, hãy thử lại. Nếu khẩn cấp gọi 112 / 114 / 115.", at: "" }, false) })
+  }
+  /* ---------- CÁN BỘ ---------- */
+  function showList() {
+    sel = null; last = 0; M.style.display = "none"; $("cw-f").style.display = "none"; $("cw-tools").style.display = "none"; $("cw-note").style.display = "none"; $("cw-list").style.display = "";
+    $("cw-back").style.display = "none"; $("cw-title").textContent = "Hộp thư chat"; $("cw-sub").textContent = "Tin do người dân nhắn, chưa xác minh"; refreshList()
+  }
+  function refreshList() {
+    if (!OFF) return; J(U.sess).then(function (d) {
+      if (!d.sessions) return; var n = 0, L = $("cw-list"); d.sessions.forEach(function (s) { if (s.unread_officer && !s.closed) n++ });
+      if (!isOpen()) badge(n); else badge(0); if (sel) return; L.innerHTML = "";
+      if (!d.sessions.length) { L.appendChild(el("div", "cw-empty", "Chưa có cuộc trò chuyện nào.")); return }
+      d.sessions.forEach(function (s) {
+        var i = el("div", "cw-li"), b = el("b", null, "Cuộc chat #" + s.id), tg = el("span");
+        if (s.urgent) tg.appendChild(el("span", "cw-tag u", "KHẨN")); if (s.unread_officer) tg.appendChild(el("span", "cw-tag n", "mới")); b.appendChild(tg); i.appendChild(b);
+        i.appendChild(el("small", null, (s.closed ? "[đã đóng] " : "") + (s.last_text || ""))); i.appendChild(el("small", null, s.last_at + (s.taken_by ? " · " + s.taken_by : "")));
+        i.onclick = function () { openThread(s.id) }; L.appendChild(i)
+      })
+    }).catch(function () { })
+  }
+  function openThread(id) {
+    sel = id; last = 0; seenIds = {}; lastDay = null; M.innerHTML = ""; M.style.display = ""; $("cw-list").style.display = "none"; $("cw-f").style.display = ""; $("cw-tools").style.display = "";
+    $("cw-link").style.display = "none"; $("cw-back").style.display = ""; $("cw-title").textContent = "Cuộc chat #" + id; $("cw-sub").textContent = "Trả lời người dân"; poll_o(); T.focus()
+  }
+  function poll_o() {
+    if (!OFF || !sel) return; var id = sel; J(U.opoll, { sid: id, after: last }).then(function (d) {
+      if (id !== sel || !d.messages) return;
+      d.messages.forEach(function (x) { if (seenIds[x.id]) return; seenIds[x.id] = 1; add(x, x.sender === "cán bộ"); last = Math.max(last, x.id) });
+      if (d.session && d.session.report_id) { var a = $("cw-link"); a.href = "/case/" + d.session.report_id; a.textContent = "→ Mở ca #" + d.session.report_id; a.style.display = "" }
+    }).catch(function () { })
+  }
+  $("cw-back").onclick = showList;
+  $("cw-case").onclick = function () { if (!sel) return; J(U.mk, { sid: sel }).then(function (r) { if (r.error) return alert(r.error); var a = $("cw-link"); a.href = r.url; a.textContent = "→ Mở ca #" + r.report_id; a.style.display = ""; poll_o() }) };
+  $("cw-close").onclick = function () { if (!sel) return; J(U.cl, { sid: sel }).then(showList) };
+  /* ---------- khởi tạo ---------- */
+  if (OFF) { $("cw-title").textContent = "Hộp thư chat"; showList() }
+  else if (tok) { poll() } else { welcome() }
+  var st = ss("cw_state"); if (st === "open") setOpen(true, false); else if (st === "min") setOpen(true, true);
+  setInterval(function () { OFF ? (refreshList(), poll_o()) : poll() }, 3000);
+}) ();
+</script>

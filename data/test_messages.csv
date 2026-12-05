@@ -1,0 +1,101 @@
+﻿id,text,gold_location,gold_people,gold_priority,gold_needs,gold_dup_group,note
+1,"Nhà ở thôn 2 Phước Hòa mình đã báo hồi sáng rồi nha, vẫn chưa ai tới, nước lên thêm 20cm nữa rồi",Phước Hòa,,P1,di dời/cứu hộ,H1,cập nhật cho ca cũ
+2,"NHÀ 4 NG Ở TỔ 9 TAM XUÂN THIẾU CHĂN MỀN ÁO ẤM, NC NGẬP 70CM",Tam Xuân,4,P2,chăn màn/vật dụng,,sinh từ mẫu
+3,Xin hỏi điểm trú an toàn gần thôn 2 xã Duy Hải ạ,Duy Hải,,P3,thông tin,,sinh từ mẫu
+4,"Xin hỗ trợ thuốc huyết áp cho nhà 7 ng ở nhà mình, nc chưa rút",,7,P2,thuốc men,,"sinh từ mẫu, thiếu địa chỉ"
+5,"Bao them: nha 5 nguoi o khu pho 9 phuong Que Hiep thieu chan men ao am, nuoc ngap 50cm",Quế Hiệp,5,P2,chăn màn/vật dụng,G5,"báo trùng, sinh từ mẫu"
+6,"Sạt lở sau nhà, thôn 9, xã Điện Hồng, 5 người đang mắc kẹt, gọi giúp",Điện Hồng,5,P1,di dời/cứu hộ,,sinh từ mẫu
+7,"Hàng xóm báo giùm: khu phố 6 phường Duy Phước nc ngập 70cm, nhà 2 ng hết gạo từ hôm qua, xin hỗ trợ!!!",Duy Phước,2,P2,thực phẩm,G3,"báo trùng, sinh từ mẫu"
+8,"Thôn 2, xã Bình Lâm ngập 20cm, nhà 3 người vẫn ổn, báo cho tổ trực biết",Bình Lâm,3,P3,,,sinh từ mẫu
+9,"Điểm sơ tán nhà văn hóa thôn 3 Tiên Phước sắp hết chỗ, đang có 120 người, thiếu chăn mền",Tiên Phước,120,P2,chăn màn/vật dụng,,
+10,"Cứu với!! nhà tui ở thôn 2 xã Phước Hòa, nước dâng tới mái rồi, có 5 người trong đó có 1 bé 2 tuổi, cần xuồng gấp",Phước Hòa,5,P1,di dời/cứu hộ,H1,
+11,"Nước đang rút dần rồi nhưng nhà còn bùn, cần người dọn",,,P3,dọn dẹp,,thiếu địa chỉ
+12,"đường vào xóm Gò đang ngập sâu, khoảng 20 hộ bị cô lập, chưa có ai bị thương, cần lương thực",xóm Gò,,P2,thực phẩm,,20 hộ -> số người để trống
+13,"Thôn 1 xã Tam Xuân nước còn lên, 6 người muốn di dời sớm sang nhà văn hóa",Tam Xuân,6,P2,di dời/cứu hộ,G8,sinh từ mẫu
+14,Bao them: xin hoi diem tru an toan gan to 5 Phuoc Son a,Phước Sơn,,P3,thông tin,G1,"báo trùng, sinh từ mẫu"
+15,"Có người bị cuốn trôi ở cầu tràn Điện Dương, 2 người đang bám cột điện",Điện Dương,2,P1,di dời/cứu hộ,H3,
+16,Nhac lai tin truoc: xin hoi diem tru an toan gan thon 2 xa Tam Xuan a!!!,Tam Xuân,,P3,thông tin,G10,"báo trùng, sinh từ mẫu"
+17,"Khu phố 6 phường Duy Phước nước ngập 70cm, nhà 2 người hết nước sạch để uống, xin giúp",Duy Phước,2,P2,nước uống,G3,sinh từ mẫu
+18,"Nhà 2 ng ở thôn 2 xã Tam Xuân thiếu chăn mền áo ấm, nc ngập 80cm",Tam Xuân,2,P2,chăn màn/vật dụng,,sinh từ mẫu
+19,"Báo thêm: cứu với! thôn 2 xã Bình Lâm, nc lên nhanh quá, gần tới mái nhà, nhà có 7 ng có bé 4 tuổi, cần xuồng gấp",Bình Lâm,7,P1,di dời/cứu hộ,G4,"báo trùng, sinh từ mẫu"
+20,"Bé 4 tuổi bị ngất, tổ 3 Đại Hòa, nước ngập đường xe không vào được, cần cấp cứu",Đại Hòa,,P1,y tế khẩn cấp|di dời/cứu hộ,,sinh từ mẫu
+21,"NƯỚC LÊN NHANH QUÁ!!! thôn 4 xã Quế Phú, ko biết chạy đâu, có 2 cháu nhỏ",Quế Phú,2,P1,di dời/cứu hộ,,
+22,"Khu phố 4 phường Thăng Trường có cụ ông 78 tuổi bị mắc kẹt trong nhà, nc ngập tới ngực, 5 ng, xin cứu hộ",Thăng Trường,5,P1,di dời/cứu hộ,,sinh từ mẫu
+23,"Nước đang rút, xóm 1 Phước Sơn còn nhiều bùn, cần người dọn giúp",Phước Sơn,,P3,dọn dẹp,,sinh từ mẫu
+24,"Thon 8 xa Cam Ha co be 4 tuoi bi mac ket trong nha, nuoc ngap toi nguc, 5 nguoi, xin cuu ho",Cẩm Hà,5,P1,di dời/cứu hộ,,sinh từ mẫu
+25,báo cáo: đoạn QL1A gần cầu Câu Lâu ngập 40cm xe máy khó đi,Câu Lâu,,P3,thông tin,,"tin về đường, không phải cầu cứu"
+26,"Sat lo sau nha, nha minh, 4 nguoi dang mac ket, goi giup",,4,P1,di dời/cứu hộ,,"sinh từ mẫu, thiếu địa chỉ"
+27,"XÓM 4 CẨM THANH NC NGẬP 80CM, NHÀ 6 NG HẾT GẠO TỪ HÔM QUA, XIN HỖ TRỢ",Cẩm Thanh,6,P2,thực phẩm,,sinh từ mẫu
+28,"Ngập nhẹ ngang sân thôi, nhà 3 người ổn, chỉ hỏi chỗ nào phát mì gói",,3,P3,thực phẩm|thông tin,,thiếu địa chỉ
+29,"Xin hỏi điểm trú an toàn gần thôn 8, xã Tam Xuân ạ",Tam Xuân,,P3,thông tin,,sinh từ mẫu
+30,"Thôn 3, xã Điện Hồng nước còn lên, 7 người muốn di dời sớm sang nhà văn hóa",Điện Hồng,7,P2,di dời/cứu hộ,,sinh từ mẫu
+31,"Xin hỗ trợ thuốc huyết áp cho nhà 7 người ở thôn 8, xã Quế Xuân, nước chưa rút!!!",Quế Xuân,7,P2,thuốc men,,sinh từ mẫu
+32,"bà Tư 82t liệt ở An Xuân khu phố 4 nước tới ngực, nhờ ai qua giúp",An Xuân,1,P1,di dời/cứu hộ,H2,báo trùng
+33,"nhà em ngập 30cm, 2 người lớn, tự lo được ạ, chỉ báo để mọi người biết",,2,P3,,,thiếu địa chỉ
+34,"Nhà 6 người ở nhà mình thiếu chăn mền áo ấm, nước ngập 80cm",,6,P2,chăn màn/vật dụng,,"sinh từ mẫu, thiếu địa chỉ"
+35,"Khu phố 3 phường Điện Hồng có cụ ông 78 tuổi bị mắc kẹt trong nhà, nc ngập tới ngực, 7 ng, xin cứu hộ",Điện Hồng,7,P1,di dời/cứu hộ,,sinh từ mẫu
+36,"Sat lo sau nha, khu pho 2 phuong Phu Thinh, 6 nguoi dang mac ket, goi giup",Phú Thịnh,6,P1,di dời/cứu hộ,,sinh từ mẫu
+37,"Nhà mình nc ngập 80cm, nhà 5 ng hết gạo từ hôm qua, xin hỗ trợ",,5,P2,thực phẩm,,"sinh từ mẫu, thiếu địa chỉ"
+38,"Thon 4 xa Ky Phu nuoc con len, 3 nguoi muon di doi som sang nha van hoa",Kỳ Phú,3,P2,di dời/cứu hộ,,sinh từ mẫu
+39,"Bà cụ 80 tuổi bị ngất, nhà mình, nc ngập đường xe ko vào được, cần cấp cứu",,,P1,y tế khẩn cấp|di dời/cứu hộ,,"sinh từ mẫu, thiếu địa chỉ"
+40,Xin hỏi điểm trú an toàn gần khu phố 1 phường Quế Hiệp ạ,Quế Hiệp,,P3,thông tin,,sinh từ mẫu
+41,"Cuu voi! to 5 Duy Hai, nuoc len nhanh qua, gan toi mai nha, nha co 5 nguoi co be 4 tuoi, can xuong gap",Duy Hải,5,P1,di dời/cứu hộ,,sinh từ mẫu
+42,"Cụ ông 78 tuổi bị ngất, khu phố 1 phường Tam Hiệp, nước ngập đường xe không vào được, cần cấp cứu",Tam Hiệp,,P1,y tế khẩn cấp|di dời/cứu hộ,,sinh từ mẫu
+43,XIN HOI DIEM TRU AN TOAN GAN TO 6 CAM HA A,Cẩm Hà,,P3,thông tin,,sinh từ mẫu
+44,"Nhà em 6 người nước lên 80cm, mẹ em bị cao huyết áp hết thuốc, đã lên gác lửng, xin thuốc và thức ăn. Địa chỉ: tổ 3 phường Phước Hòa",Phước Hòa,6,P2,thuốc men|thực phẩm,,đã ở chỗ cao
+45,"Thôn 5 xã Duy Hải nước còn lên, 7 người muốn di dời sớm sang nhà văn hóa",Duy Hải,7,P2,di dời/cứu hộ,G6,sinh từ mẫu
+46,"Thôn 1, xã Bình Lâm ngập 20cm, nhà 6 người vẫn ổn, báo cho tổ trực biết",Bình Lâm,6,P3,,,sinh từ mẫu
+47,"hộ ông Nguyễn Văn Ba thôn 3 Phước Hòa hết gạo 2 ngày, 3 nhân khẩu, nước ngập 50cm",Phước Hòa,3,P2,thực phẩm,,
+48,Xin hỏi điểm trú an toàn gần xóm 5 Cẩm Hà ạ,Cẩm Hà,,P3,thông tin,,sinh từ mẫu
+49,"Nước đang rút, thôn 2 xã Tam Xuân còn nhiều bùn, cần người dọn giúp",Tam Xuân,,P3,dọn dẹp,G10,sinh từ mẫu
+50,"Tổ 4 Điện Hồng nước ngập 90cm, nhà 7 người hết gạo từ hôm qua, xin hỗ trợ",Điện Hồng,7,P2,thực phẩm,,sinh từ mẫu
+51,"BÁO THÊM: THÔN 8 XÃ DUY PHƯỚC NƯỚC CÒN LÊN, 4 NGƯỜI MUỐN DI DỜI SỚM SANG NHÀ VĂN HÓA",Duy Phước,4,P2,di dời/cứu hộ,G7,"báo trùng, sinh từ mẫu"
+52,"Nước đang rút, thôn 1 xã Tam Hiệp còn nhiều bùn, cần người dọn giúp",Tam Hiệp,,P3,dọn dẹp,,sinh từ mẫu
+53,"Nuoc dang nhanh, gia dinh 6 nguoi o thon 5, xa Cam Thanh phai len noc nha, co nguoi liet giuong",Cẩm Thanh,6,P1,di dời/cứu hộ,G11,sinh từ mẫu
+54,"Chị ơi giúp nhà em với, ba em bị tiểu đường hết insulin 2 ngày rồi, nhà em ở Hòa Hương, nước chưa vào nhà",Hòa Hương,,P2,thuốc men,,người bệnh nhưng chưa nguy hiểm tức thời
+55,"bà ngoại 82 tuổi bị liệt nằm 1 mình tầng trệt, nước vào nhà đến ngực, khu phố 4 An Xuân",An Xuân,1,P1,di dời/cứu hộ,H2,
+56,Cần 30 thùng mì và 20 can nước cho điểm sơ tán trường tiểu học Tam Phú,Tam Phú,,P2,thực phẩm|nước uống,,
+57,"EM LÀ NGƯỜI NHÀ, BÁO LẦN NỮA: THÔN 5 XÃ DUY HẢI NƯỚC NGẬP 80CM, NHÀ 7 NGƯỜI HẾT GẠO TỪ HÔM QUA, XIN HỖ TRỢ",Duy Hải,7,P2,thực phẩm,G6,"báo trùng, sinh từ mẫu"
+58,"Mọi người cẩn thận tin giả nhé, có ai bảo xả lũ lúc 2h sáng là sai, chưa có thông báo chính thức",,,P3,thông tin,,không phải cầu cứu
+59,"Be 4 tuoi bi ngat, thon 2 xa Binh Lam, nuoc ngap duong xe khong vao duoc, can cap cuu",Bình Lâm,,P1,y tế khẩn cấp|di dời/cứu hộ,G4,sinh từ mẫu
+60,"Nhà tôi ở thôn 2 Phước Hòa nhưng cuối xóm, 3 người, nước nửa mét, tạm ổn, cần nước uống",Phước Hòa,3,P2,nước uống,,KHÓ: cùng thôn với tin 1 nhưng là hộ khác (không được gộp)
+61,"Xin ho tro thuoc huyet ap cho nha 7 nguoi o khu pho 7 phuong Tam Thang, nuoc chua rut!!!",Tam Thăng,7,P2,thuốc men,,sinh từ mẫu
+62,"nha minh o To 5 Cam Chau Hoi An, nuoc ngap 1m2, 4 nguoi, het mi goi voi nuoc uong",Cẩm Châu,4,P2,thực phẩm|nước uống,,không dấu
+63,"Thôn 6 xã Quế Hiệp nước còn lên, 2 người muốn di dời sớm sang nhà văn hóa!!!",Quế Hiệp,2,P2,di dời/cứu hộ,G9,sinh từ mẫu
+64,"ông Bảy 75t ở thôn 1 Điện Nam ho sặc sụa, khó thở, nước ngập đùi",Điện Nam,1,P1,y tế khẩn cấp,,viết tắt tuổi
+65,"NUOC DANG RUT, NHA MINH CON NHIEU BUN, CAN NGUOI DON GIUP",,,P3,dọn dẹp,,"sinh từ mẫu, thiếu địa chỉ"
+66,"Khu pho 8 phuong Dien Hong ngap 20cm, nha 3 nguoi van on, bao cho to truc biet",Điện Hồng,3,P3,,,sinh từ mẫu
+67,"Xin hỗ trợ thuốc huyết áp cho nhà 7 người ở xóm 2 Điện Phong, nước chưa rút",Điện Phong,7,P2,thuốc men,,sinh từ mẫu
+68,"Nhà mình ngập 20cm, nhà 3 người vẫn ổn, báo cho tổ trực biết",,3,P3,,,"sinh từ mẫu, thiếu địa chỉ"
+69,"Sạt lở sau nhà, khu phố 6 phường Điện Phong, 4 người đang mắc kẹt, gọi giúp",Điện Phong,4,P1,di dời/cứu hộ,,sinh từ mẫu
+70,"Khu phố 7 phường Núi Thành Nam nc ngập 80cm, nhà 6 ng hết nc sạch để uống, xin giùm",Núi Thành Nam,6,P2,nước uống,G2,sinh từ mẫu
+71,"Nước dâng nhanh, gia đình 2 người ở thôn 4, xã Tam Xuân phải lên nóc nhà, có bé 4 tuổi",Tam Xuân,2,P1,di dời/cứu hộ,,sinh từ mẫu
+72,"Gia đình em 4 người ở thôn 5 Thăng Phước, nước ngập 1.5m, đã lên nóc nhà, trời tối rồi",Thăng Phước,4,P1,di dời/cứu hộ,,
+73,"Khu phố 9 phường Quế Hiệp nc ngập 50cm, nhà 5 ng hết nc sạch để uống, xin giùm",Quế Hiệp,5,P2,nước uống,G5,sinh từ mẫu
+74,"Sạt lở sau nhà, khu phố 1 phường Tam Hiệp, 2 người đang mắc kẹt, gọi giúp",Tam Hiệp,2,P1,di dời/cứu hộ,,sinh từ mẫu
+75,"Thon 8 xa Duy Phuoc nuoc ngap 80cm, nha 4 nguoi het nuoc sach de uong, xin giup!!!",Duy Phước,4,P2,nước uống,G7,sinh từ mẫu
+76,"Báo thêm: khu phố 7 phường Núi Thành Nam nước còn lên, 6 người muốn di dời sớm sang nhà văn hóa",Núi Thành Nam,6,P2,di dời/cứu hộ,G2,"báo trùng, sinh từ mẫu"
+77,"Cháu bé 3 tuổi sốt cao co giật, nhà ở khu 7 Điện Ngọc, đường ngập xe cấp cứu không vào được",Điện Ngọc,1,P1,y tế khẩn cấp|di dời/cứu hộ,,
+78,"Phụ nữ mang thai 8 tháng chuyển dạ, nhà ở khu phố 2 Minh An, nước ngập đường xe không vào được",Minh An,1,P1,y tế khẩn cấp|di dời/cứu hộ,,
+79,"Em là người nhà, báo lần nữa: cứu với! thôn 5, xã Cẩm Thanh, nước lên nhanh quá, gần tới mái nhà, nhà có 6 người có người liệt giường, cần xuồng gấp",Cẩm Thanh,6,P1,di dời/cứu hộ,G11,"báo trùng, sinh từ mẫu"
+80,"alo nhà e cách chợ Hội An 200m ngập tới thắt lưng, có ông nội 90 tuổi, e đã lên lầu, chưa nguy hiểm",Hội An,,P2,di dời/cứu hộ,,đã lên chỗ cao
+81,"Nước đang rút, tổ 5 Phước Sơn còn nhiều bùn, cần ng dọn giùm",Phước Sơn,,P3,dọn dẹp,G1,sinh từ mẫu
+82,"Sạt lở đất vùi nhà ông Hai ở thôn 6 Phước Công, chưa biết có mấy người bên trong",Phước Công,,P1,di dời/cứu hộ,,
+83,"Thôn 2, xã Phú Thịnh nước ngập 60cm, nhà 2 người hết nước sạch để uống, xin giúp!!!",Phú Thịnh,2,P2,nước uống,,sinh từ mẫu
+84,"Nước dâng nhanh, gia đình 2 ng ở thôn 2, xã Tam Hiệp phải lên nóc nhà, có bà cụ 80 tuổi",Tam Hiệp,2,P1,di dời/cứu hộ,,sinh từ mẫu
+85,"Trời ơi cứu em, nước vô nhà rồi, em đang ở một mình",,1,P1,di dời/cứu hộ,,thiếu địa chỉ; nguyên tắc thận trọng: giữ P1 và gắn cờ
+86,Xin hoi diem tru an toan gan thon 9 xa Duy Phuoc a,Duy Phước,,P3,thông tin,,sinh từ mẫu
+87,"Điện Dương cầu tràn có 2 người bị nước cuốn, cứu hộ chưa đến",Điện Dương,2,P1,di dời/cứu hộ,H3,báo trùng
+88,"Em là người nhà, báo lần nữa: thôn 6 xã Quế Hiệp nước ngập 50cm, nhà 2 người hết nước sạch để uống, xin giúp",Quế Hiệp,2,P2,nước uống,G9,"báo trùng, sinh từ mẫu"
+89,"Sat lo sau nha, nha minh, 2 nguoi dang mac ket, goi giup",,2,P1,di dời/cứu hộ,,"sinh từ mẫu, thiếu địa chỉ"
+90,"Hàng xóm báo giúp: xin hỗ trợ thuốc huyết áp cho nhà 6 người ở thôn 1 xã Tam Xuân, nước chưa rút",Tam Xuân,6,P2,thuốc men,G8,"báo trùng, sinh từ mẫu"
+91,"Tổ 6 Duy Hải nc ngập 60cm, nhà 2 ng hết gạo từ hôm qua, xin hỗ trợ",Duy Hải,2,P2,thực phẩm,,sinh từ mẫu
+92,"Hang xom bao giup: thon 3, xa Que Xuan nuoc ngap 70cm, nha 2 nguoi het gao tu hom qua, xin ho tro",Quế Xuân,2,P2,thực phẩm,G12,"báo trùng, sinh từ mẫu"
+93,Xin hoi diem tru an toan gan to 3 Duy Phuoc a,Duy Phước,,P3,thông tin,,sinh từ mẫu
+94,xin hỏi điểm trú an toàn gần Trường Xuân ở đâu ạ,Trường Xuân,,P3,thông tin,,
+95,"Khu phố 6 phường Hòa Thuận nước ngập 90cm, nhà 2 người hết gạo từ hôm qua, xin hỗ trợ!!!",Hòa Thuận,2,P2,thực phẩm,,sinh từ mẫu
+96,"Nuoc dang rut, thon 9, xa Ky Phu con nhieu bun, can nguoi don giup",Kỳ Phú,,P3,dọn dẹp,,sinh từ mẫu
+97,"THÔN 3, XÃ QUẾ XUÂN NC NGẬP 70CM, NHÀ 2 NG HẾT NC SẠCH ĐỂ UỐNG, XIN GIÙM",Quế Xuân,2,P2,nước uống,G12,sinh từ mẫu
+98,"Cứu với! thôn 5 xã Điện Hồng, nước lên nhanh quá, gần tới mái nhà, nhà có 2 người có bé 4 tuổi, cần xuồng gấp",Điện Hồng,2,P1,di dời/cứu hộ,,sinh từ mẫu
+99,"Tổ 8 Cẩm Thanh ngập nhẹ ngang sân, 5 người, cần ít mì gói",Cẩm Thanh,5,P3,thực phẩm,,sinh từ mẫu
+100,"Xin hỗ trợ thuốc huyết áp cho nhà 5 người ở tổ 2 Duy Hải, nước chưa rút",Duy Hải,5,P2,thuốc men,,sinh từ mẫu

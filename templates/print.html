@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}Bản in danh sách ưu tiên{% endblock %}{% block body %}
+<div class="toolbar noprint">
+    <h1>Bản in danh sách ưu tiên (dự phòng khi mất mạng)</h1><button onclick="window.print()">🖨 In / Lưu PDF</button>
+</div>
+<p class="mute noprint">Danh sách các ca đang mở, xếp theo mức ưu tiên rồi thời gian chờ. In ra giấy để người trực ghi
+    tay khi mất mạng, sau đó nhập lại vào hệ thống.</p>
+<div class="card dispatch-sheet">
+    <div class="print-heading"><div><p class="eyebrow">LŨ ĐẾN TIN ĐẾN · ĐIỀU PHỐI CỨU HỘ</p><h2>DANH SÁCH CA ĐANG MỞ</h2><p>Ưu tiên xử lý theo mức độ và thời gian chờ</p></div><div><b>Thời điểm in</b><br>{{ now }}<br><b>Người in</b><br>{{ session.user }}<br>{{ rows|length }} ca</div></div>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Mức</th>
+                <th>Khu vực</th>
+                <th>Người</th>
+                <th>Đối tượng cần ưu tiên</th>
+                <th>Nhu cầu</th>
+                <th>Tóm tắt (AI)</th>
+                <th>Đội phụ trách</th>
+                <th>Ghi chú tay</th>
+                <th>Xong</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}{% set gps = r|report_gps %}{% set vulnerable = r.vulnerable|fromjson %}<tr class="sign">
+                <td>{{ loop.index }}</td>
+                <td><span class="badge {{ r.priority }}">{{ r.priority }}</span></td>
+                <td><b>{{ r.location or '(thiếu địa chỉ)' }}</b><br><small>{{ r.code }}</small>{% if gps %}<br><small>GPS: {{ gps.lat }}, {{ gps.lon }}{% if gps.accuracy is not none %} · ±{{ gps.accuracy|round|int }} m{% endif %}</small>{% endif %}</td>
+                <td>{{ r.people_count if r.people_count is not none else '?' }}</td>
+                <td>{% for v in vulnerable %}{{ v }}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</td>
+                <td>{{ r.needs_l|join(', ') }}</td>
+                <td>{{ r.reason }}{% if r.needs_verification and not r.verified %} <b>[CẦN XÁC MINH]</b>{% endif %}</td>
+                <td>{{ r.assigned_to or '' }}</td>
+                <td></td>
+                <td>☐</td>
+            </tr>{% endfor %}</tbody>
+    </table>
+    <p><small><b>CẢNH BÁO KHẨN CẤP:</b> Nguy hiểm tính mạng gọi ngay <b>112 / 114 / 115</b>. Danh sách chỉ là đề xuất
+            của hệ thống, người điều phối tự xác minh trước khi phân công.</small></p>
+    <div class="dispatch-signatures"><div>Người điều phối<br><br>Họ tên, chữ ký</div><div>Đội cứu hộ tiếp nhận<br><br>Họ tên, chữ ký</div><div>Thời gian bàn giao<br><br>Ngày …… / …… / ……</div></div>
+</div>{% endblock %}

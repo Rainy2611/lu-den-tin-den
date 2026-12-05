@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Phiếu điều động · Ca {{ r.code }}{% endblock %}
+{% block body %}
+<div class="case-print-actions noprint"><a class="btn sec" href="{{ url_for('case', rid=r.id) }}">Quay lại ca {{ r.code }}</a><button type="button" onclick="window.print()">In / Lưu PDF</button></div>
+<article class="card dispatch-sheet case-print-sheet">
+  <header class="print-heading"><div><p class="eyebrow">LŨ ĐẾN TIN ĐẾN · ĐIỀU PHỐI CỨU HỘ</p><h1>PHIẾU ĐIỀU ĐỘNG · CA {{ r.code }}</h1><p>Thông tin do hệ thống tổng hợp; cán bộ xác minh trước khi phân công.</p></div><div><strong>Thời điểm in</strong><br>{{ now }}<br><strong>Người in</strong><br>{{ session.user }}</div></header>
+  <div class="case-print-grid">
+    <div class="case-print-field"><span>Mức ưu tiên</span><strong><span class="badge {{ r.priority }}">{{ r.priority }} · {{ pri_label[r.priority] }}</span></strong></div>
+    <div class="case-print-field"><span>Trạng thái</span><strong>{{ r.status }}</strong></div>
+    <div class="case-print-field"><span>Địa điểm</span><strong>{{ r.location or 'Chưa xác định' }}</strong></div>
+    <div class="case-print-field"><span>Số người</span><strong>{{ r.people_count if r.people_count is not none else 'Chưa rõ' }}</strong></div>
+    <div class="case-print-field"><span>Đơn vị phụ trách</span><strong>{{ r.assigned_to or 'Chưa phân công' }}</strong></div>
+    <div class="case-print-field"><span>Thời gian nhận</span><strong>{{ r.created_at }}</strong></div>
+    <div class="case-print-field"><span>Nhu cầu hỗ trợ</span><strong>{{ r.needs_l|join(', ') if r.needs_l else 'Chưa ghi nhận' }}</strong></div>
+    <div class="case-print-field"><span>Đối tượng dễ tổn thương</span><strong>{{ r.vulnerable_l|join(', ') if r.vulnerable_l else 'Chưa ghi nhận' }}</strong></div>
+    <div class="case-print-field case-print-wide"><span>Nội dung tin báo</span><strong class="case-print-raw">{{ r.raw_text }}</strong></div>
+    <div class="case-print-field case-print-wide"><span>Đánh giá AI</span><strong>{{ r.reason or 'Chưa có lý do được ghi nhận' }}</strong></div>
+    {% set gps = r|report_gps %}{% if gps %}<div class="case-print-field case-print-wide"><span>Vị trí GPS</span><strong>{{ gps.lat }}, {{ gps.lon }}{% if gps.accuracy is not none %} · sai số ±{{ gps.accuracy|round|int }} m{% endif %}</strong></div>{% endif %}
+  </div>
+  {% if r.needs_verification and not r.verified %}<p class="case-print-warning">CẦN XÁC MINH trước khi điều động.</p>{% endif %}
+  {% if r.priority=='P1' %}<p class="case-print-warning">KHẨN CẤP: liên hệ 112 / 114 / 115 khi nguy hiểm tính mạng.</p>{% endif %}
+  <div class="dispatch-signatures"><div>Người điều phối<br><br>Họ tên, chữ ký</div><div>Đội cứu hộ tiếp nhận<br><br>Họ tên, chữ ký</div><div>Thời gian bàn giao<br><br>Ngày …… / …… / ……</div></div>
+</article>
+{% endblock %}

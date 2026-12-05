@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% block title %}Thống kê · Lũ Đến Tin Đến{% endblock %}{% block body %}
+<h1>Thống kê</h1>
+<p class="mute">Chế độ AI hiện tại: <b>{{ mode }}</b></p>
+
+<div class="kpis stats-kpis">
+  <div class="kpi"><b>{{ s.total }}</b><span>tin tiếp nhận</span></div>
+  <div class="kpi"><b>{{ s.cases }}</b><span>ca sau gộp ({{ s.merged }} tin đã gộp)</span></div>
+  <div class="kpi kvf"><b>{{ s.need_verify }}</b><span>tin còn cần xác minh</span></div>
+  <div class="kpi"><b>{{ s.first_action_median if s.first_action_median is not none else '–' }}</b><span>phút (trung vị phản hồi đầu tiên)</span></div>
+</div>
+
+<div class="st-grid">
+  <div class="st-card">
+    <div>
+      <h2>Số ca theo mức ưu tiên</h2>
+      {% set mx = [s.by_priority.P1, s.by_priority.P2, s.by_priority.P3, 1]|max %}
+      {% for p,c in [('P1','var(--p1)'),('P2','var(--p2)'),('P3','var(--p3)')] %}
+      <div class="st-bar-row">
+        <b>{{ p }}</b>
+        <div class="st-bar-track" role="img" aria-label="{{ p }}: {{ s.by_priority[p] }} ca"><i class="st-bar-fill" style="width:{{ (s.by_priority[p]/mx*100)|int }}%;background:{{ c }}"></i></div>
+        <span class="st-bar-val">{{ s.by_priority[p] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div>
+      <h2 class="stats-card-heading-spaced">Trạng thái</h2>
+      <div class="st-pills">
+        {% for k,v in s.by_status.items() %}<span class="st-pill">{{ k }}: <b>{{ v }}</b></span>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="st-card">
+    <div>
+      <h2>Mức độ người chỉnh lại kết quả AI</h2>
+      <dl class="st-kv">
+        <dt>Tin có chỉnh sửa</dt><dd><b>{{ s.edited }}</b></dd>
+        <dt>Tin bị đổi mức ưu tiên</dt><dd><b>{{ s.changed_priority }}</b></dd>
+        <dt>Đề xuất gộp</dt><dd>đã gộp <b>{{ s.dup_merged }}</b> · từ chối <b>{{ s.dup_rejected }}</b> · đang chờ <b>{{ s.dup_pending }}</b></dd>
+        <dt>Tin lỗi AI</dt><dd><b>{{ s.ai_errors }}</b></dd>
+      </dl>
+    </div>
+    <p class="mute stats-note">Phản ánh mức độ can thiệp thực tế của cán bộ đối với đề xuất từ AI.</p>
+  </div>
+</div>
+
+{% if evs %}
+<div class="card tablecard">
+  <h2>Kết quả đo trên bộ dữ liệu kiểm thử (evaluate.py)</h2>
+  <table>
+    <thead><tr><th>Chỉ số</th>{% for e in evs %}<th>{{ e.mode }}{% if e.model %} · {{ e.model }}{% endif %}<br><span class="evaluation-meta">{{ e.run_at }} · {{ e.n }} tin</span></th>{% endfor %}</tr></thead>
+    <tbody>{% for k in keys %}<tr><td>{{ k }}</td>{% for e in evs %}<td>{{ e.headline.get(k, '–') }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  <p class="mute">rules = bộ luật từ khóa (không AI), dùng làm đường cơ sở. Số liệu trên dữ liệu giả lập, không phải kết quả ngoài thực tế.</p>
+</div>
+{% else %}
+<div class="card mute">Chưa có kết quả đo. Chạy <code>python evaluate.py --mode rules</code> và <code>python evaluate.py --mode gemini</code>.</div>
+{% endif %}
+{% endblock %}
