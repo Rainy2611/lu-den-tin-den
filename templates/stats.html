@@ -3,6 +3,11 @@
 <p class="mute">Chế độ AI hiện tại: <b>{{ mode }}</b></p>
 
 <div class="kpis stats-kpis">
+  <div class="kpi"><b>{{ s.new_reports }}</b><span>Tin mới tiếp nhận</span></div>
+  <div class="kpi k1"><b>{{ s.p1_unresolved }}</b><span>Tin P1 chưa xử lý</span></div>
+  <div class="kpi kvf"><b>{{ s.verifying }}</b><span>Tin đang xác minh</span></div>
+  <div class="kpi k2"><b>{{ s.in_progress }}</b><span>Tin đang xử lý</span></div>
+  <div class="kpi"><b>{{ s.supported }}</b><span>Tin đã hỗ trợ</span></div>
   <div class="kpi"><b>{{ s.total }}</b><span>tin tiếp nhận</span></div>
   <div class="kpi"><b>{{ s.cases }}</b><span>ca sau gộp ({{ s.merged }} tin đã gộp)</span></div>
   <div class="kpi kvf"><b>{{ s.need_verify }}</b><span>tin còn cần xác minh</span></div>
@@ -42,6 +47,11 @@
     </div>
     <p class="mute stats-note">Phản ánh mức độ can thiệp thực tế của cán bộ đối với đề xuất từ AI.</p>
   </div>
+  <section class="st-card area-stats">
+    <div><h2>Tin báo theo khu vực</h2><p class="muted-lead">Các khu vực được ghi nhận nhiều nhất · {{ s.by_area|length }} khu vực</p>
+      {% if s.by_area %}<ol class="area-list">{% for row in s.by_area %}<li><span>{{ row.area }}</span><b>{{ row.count }}</b></li>{% endfor %}</ol>{% else %}<div class="empty-state"><strong>Chưa có dữ liệu khu vực</strong><p>Vị trí chưa được ghi nhận trên các tin hiện có.</p></div>{% endif %}
+    </div>
+  </section>
 </div>
 
 {% if evs %}

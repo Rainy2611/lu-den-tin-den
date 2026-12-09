@@ -74,7 +74,7 @@ def add_security_headers(response):
         "style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://fonts.googleapis.com; "
         "font-src 'self' data: https://fonts.gstatic.com; "
         "img-src 'self' data: blob: https://unpkg.com https://cdn.jsdelivr.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
-        "connect-src 'self' https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
+        "connect-src 'self' https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://router.project-osrm.org; "
         "media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
     )
     return response
@@ -90,7 +90,9 @@ def protect_csrf():
         abort(400)
 
 
-STATUSES = ["Chờ xử lý", "Đang xử lý", "Đã hoàn thành"]
+STATUSES = ["Mới tiếp nhận", "Chờ xác minh", "Đã xác minh", "Đang xử lý",
+            "Đã hỗ trợ", "Không liên lạc được", "Đã hủy / Tin trùng"]
+TERMINAL_STATUSES = ("Đã hỗ trợ", "Đã hủy / Tin trùng")
 ALLOWED_MIME = {
     "jpg": "image/jpeg", "jpeg": "image/jpeg", "jfif": "image/jpeg",
     "png": "image/png", "webp": "image/webp", "heic": "image/heic",
@@ -138,7 +140,8 @@ CREATE TABLE IF NOT EXISTS reports(
   location TEXT, people_count INTEGER, vulnerable TEXT, needs TEXT, water_level TEXT, danger_signs TEXT,
   priority TEXT, reason TEXT, confidence REAL, missing_fields TEXT, needs_verification INTEGER DEFAULT 0,
   ai_json TEXT, ai_priority TEXT,
-  status TEXT DEFAULT 'Chờ xử lý', verified INTEGER DEFAULT 0, assigned_to TEXT,
+  status TEXT DEFAULT 'Mới tiếp nhận', verified INTEGER DEFAULT 0, assigned_to TEXT,
+  verified_at TEXT, verified_by TEXT, status_updated_at TEXT, status_updated_by TEXT,
   group_id INTEGER, edited_by_human INTEGER DEFAULT 0, ai_error TEXT
 );
 CREATE TABLE IF NOT EXISTS dup_suggestions(
@@ -147,6 +150,9 @@ CREATE TABLE IF NOT EXISTS dup_suggestions(
 );
 CREATE TABLE IF NOT EXISTS events(
   id INTEGER PRIMARY KEY AUTOINCREMENT, report_id INTEGER, at TEXT, actor TEXT, action TEXT, detail TEXT
+);
+CREATE TABLE IF NOT EXISTS p1_alert_ack(
+  report_id INTEGER PRIMARY KEY, acknowledged_at TEXT NOT NULL, acknowledged_by TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -162,6 +168,10 @@ CREATE TABLE IF NOT EXISTS users(
 GPS_COLUMNS = [
     ("latitude", "REAL"), ("longitude", "REAL"), ("location_accuracy", "REAL"),
     ("location_source", "TEXT"), ("location_captured_at", "TEXT"),
+]
+STATUS_COLUMNS = [
+    ("verified_at", "TEXT"), ("verified_by", "TEXT"),
+    ("status_updated_at", "TEXT"), ("status_updated_by", "TEXT"),
 ]
 
 
@@ -187,6 +197,24 @@ def init_db():
     for col, typ in GPS_COLUMNS:
         if col not in have:
             c.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
+    for col, typ in STATUS_COLUMNS:
+        if col not in have:
+            c.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
+    c.execute("UPDATE reports SET status='Mới tiếp nhận' WHERE status='Chờ xử lý'")
+    c.execute("UPDATE reports SET status='Đã hỗ trợ' WHERE status='Đã hoàn thành'")
+    c.execute("""UPDATE reports SET verified_at=(SELECT at FROM events WHERE events.report_id=reports.id
+               AND events.action='Xác minh' ORDER BY events.id DESC LIMIT 1)
+               WHERE verified=1 AND verified_at IS NULL""")
+    c.execute("""UPDATE reports SET verified_by=(SELECT actor FROM events WHERE events.report_id=reports.id
+               AND events.action='Xác minh' ORDER BY events.id DESC LIMIT 1)
+               WHERE verified=1 AND verified_by IS NULL""")
+    c.execute("""UPDATE reports SET status_updated_at=(SELECT at FROM events WHERE events.report_id=reports.id
+               AND events.action='Đổi trạng thái' ORDER BY events.id DESC LIMIT 1)
+               WHERE status_updated_at IS NULL""")
+    c.execute("""UPDATE reports SET status_updated_by=(SELECT actor FROM events WHERE events.report_id=reports.id
+               AND events.action='Đổi trạng thái' ORDER BY events.id DESC LIMIT 1)
+               WHERE status_updated_by IS NULL""")
+    c.execute("UPDATE reports SET status_updated_at=created_at WHERE status_updated_at IS NULL")
     officer_pin = os.environ.get("OFFICER_PIN", "").strip()
     user_count = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     if user_count == 0:
@@ -437,8 +465,8 @@ def find_duplicates(report_id):
     cutoff = (datetime.now() - timedelta(hours=48)).strftime("%Y-%m-%d %H:%M:%S")
     candidates = []
     rows = d.execute(
-        "SELECT * FROM reports WHERE id<>? AND processed_at IS NOT NULL AND status<>? AND created_at>=?",
-        (report_id, "Đã hoàn thành", cutoff),
+        "SELECT * FROM reports WHERE id<>? AND processed_at IS NOT NULL AND status NOT IN (?,?) AND created_at>=?",
+        (report_id, *TERMINAL_STATUSES, cutoff),
     )
     for other in rows:
         score = ai.similarity(dict(me), dict(other), use_ai=False)
@@ -455,7 +483,7 @@ def new_code():
 
 
 def _run_ai_with_recovery(texts, attachments):
-    """Ưu tiên gọi AI theo lô; nếu lỗi lô thì thử từng tin trước khi mới dùng bộ luật dự phòng."""
+    """Gọi AI theo lô; nếu Gemini lỗi, dùng Rules cho cả lô và ghi nhận cần xác minh."""
     payload = [{"text": t, "attachment": (a[0], a[1]) if a else None} for t, a in zip(texts, attachments)]
     try:
         return ai.analyze_batch(payload), None
@@ -469,19 +497,13 @@ def _run_ai_with_recovery(texts, attachments):
             return fallback, str(batch_err)
 
         results = []
-        partial_errors = []
-        for t, item in zip(texts, payload):
-            try:
-                results.append(ai.analyze_batch([item])[0])
-            except Exception as item_err:  # noqa: BLE001
-                partial_errors.append(str(item_err))
-                r = ai.apply_safety_rules(ai.rules_analyze(t), t)
-                r["reason"] = "Gọi AI thất bại, tạm dùng bộ luật từ khóa. Cần xác minh."
-                r["confidence"] = 0.3
-                r["needs_verification"] = True
-                results.append(r)
-        err_msg = "; ".join(dict.fromkeys(partial_errors)) if partial_errors else None
-        return results, err_msg
+        for t in texts:
+            r = ai.apply_safety_rules(ai.rules_analyze(t), t)
+            r["reason"] = "Gemini xử lý lô thất bại; tạm dùng Rules. Cần xác minh."
+            r["confidence"] = 0.3
+            r["needs_verification"] = True
+            results.append(r)
+        return results, str(batch_err)
 
 
 def create_reports(texts, source, attachments=None, actor="người dân", geo=None):
@@ -494,10 +516,10 @@ def create_reports(texts, source, attachments=None, actor="người dân", geo=N
     d = db()
     ids = []
     for t, att in zip(texts, attachments):
-        cur = d.execute("""INSERT INTO reports(code, raw_text, source, attachment, created_at,
+        cur = d.execute("""INSERT INTO reports(code, raw_text, source, attachment, created_at, status,
                            latitude, longitude, location_accuracy, location_source, location_captured_at)
-                           VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                        (new_code(), t, source, att[2] if att else None, now(),
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                        (new_code(), t, source, att[2] if att else None, now(), "Mới tiếp nhận",
                          geo.get("latitude"), geo.get("longitude"), geo.get("accuracy"),
                          geo.get("source"), geo.get("captured_at")))
         ids.append(cur.lastrowid)
@@ -514,7 +536,8 @@ def create_reports(texts, source, attachments=None, actor="người dân", geo=N
             pair = tuple(sorted((candidate_id, other["id"])))
             if pair not in duplicate_candidates or score > duplicate_candidates[pair][0]:
                 duplicate_candidates[pair] = (score, candidate_id, other)
-    if ai.default_ai_mode() == "gemini" and ai._api_key():
+    is_demo_import = source == "bộ dữ liệu mẫu"
+    if not is_demo_import and ai.default_ai_mode() == "gemini" and ai._api_key():
         for _, candidate_id, other in sorted(duplicate_candidates.values(), key=lambda item: item[0], reverse=True)[:3]:
             me = db().execute("SELECT * FROM reports WHERE id=?", (candidate_id,)).fetchone()
             score = ai.similarity(dict(me), dict(other), use_ai=True)
@@ -686,21 +709,22 @@ def dashboard():
         args.append("%" + q["area"] + "%")
     if q.get("verify") == "1":
         sql += " AND needs_verification=1 AND verified=0"
-    sql += """ ORDER BY CASE status WHEN 'Đã hoàn thành' THEN 1 ELSE 0 END,
+    sql += """ ORDER BY CASE WHEN status IN ('Đã hỗ trợ','Đã hủy / Tin trùng') THEN 1 ELSE 0 END,
               CASE priority WHEN 'P1' THEN 1 WHEN 'P2' THEN 2 WHEN 'P3' THEN 3 ELSE 9 END,
               created_at"""
     rows = []
     for r in db().execute(sql, args):
         d = dict(r)
         d["needs_l"] = json.loads(r["needs"] or "[]")
-        d["wait"] = wait_minutes(r["created_at"]) if r["status"] != "Đã hoàn thành" else None
+        d["wait"] = wait_minutes(r["created_at"]) if r["status"] not in TERMINAL_STATUSES else None
         d["merged"] = db().execute("SELECT COUNT(*) c FROM reports WHERE group_id=?", (r["id"],)).fetchone()["c"]
         d["has_dup"] = db().execute("SELECT COUNT(*) c FROM dup_suggestions WHERE state='chờ' AND (a_id=? OR b_id=?)",
                                     (r["id"], r["id"])).fetchone()["c"]
         rows.append(d)
     threshold = int(os.environ.get("WAIT_ALERT_MIN", "30"))
+    p1_threshold = max(1, int(os.environ.get("P1_ALERT_MINUTES", "15")))
     opened = db().execute("SELECT priority, needs_verification, verified, created_at FROM reports "
-                          "WHERE group_id IS NULL AND status<>'Đã hoàn thành'").fetchall()
+                          "WHERE group_id IS NULL AND status NOT IN ('Đã hỗ trợ','Đã hủy / Tin trùng')").fetchall()
     kpi = {
         "p1": sum(1 for o in opened if o["priority"] == "P1"),
         "p2": sum(1 for o in opened if o["priority"] == "P2"),
@@ -709,8 +733,22 @@ def dashboard():
         "late": sum(1 for o in opened if o["priority"] in ("P1", "P2") and wait_minutes(o["created_at"]) >= threshold),
         "reports": db().execute("SELECT COUNT(*) FROM reports").fetchone()[0],
         "cases": db().execute("SELECT COUNT(*) FROM reports WHERE group_id IS NULL").fetchone()[0],
+        "new_reports": db().execute("SELECT COUNT(*) FROM reports WHERE status='Mới tiếp nhận'").fetchone()[0],
+        "p1_unresolved": db().execute("SELECT COUNT(*) FROM reports WHERE priority='P1' AND status NOT IN (?,?)", TERMINAL_STATUSES).fetchone()[0],
+        "verifying": db().execute("SELECT COUNT(*) FROM reports WHERE status='Chờ xác minh'").fetchone()[0],
+        "in_progress": db().execute("SELECT COUNT(*) FROM reports WHERE status='Đang xử lý'").fetchone()[0],
+        "supported": db().execute("SELECT COUNT(*) FROM reports WHERE status='Đã hỗ trợ'").fetchone()[0],
     }
-    return render_template("dashboard.html", rows=rows, statuses=STATUSES, q=q, threshold=threshold, kpi=kpi)
+    p1_alerts = []
+    for alert in db().execute("""SELECT r.id,r.code,r.location,r.created_at,r.verified,r.status,
+             a.acknowledged_at,a.acknowledged_by FROM reports r LEFT JOIN p1_alert_ack a ON a.report_id=r.id
+             WHERE r.group_id IS NULL AND r.priority='P1' AND r.status NOT IN ('Đã hỗ trợ','Đã hủy / Tin trùng')
+             ORDER BY r.created_at"""):
+        minutes = wait_minutes(alert["created_at"])
+        if minutes >= p1_threshold:
+            p1_alerts.append({**dict(alert), "wait": minutes})
+    return render_template("dashboard.html", rows=rows, statuses=STATUSES, q=q, threshold=threshold,
+                           p1_threshold=p1_threshold, p1_alerts=p1_alerts, kpi=kpi)
 
 
 @app.route("/case/<int:rid>", methods=["GET", "POST"])
@@ -746,17 +784,38 @@ def case(rid):
                 log(rid, user, "Chỉnh sửa", "; ".join(changes))
             flash("Đã lưu." if changes else "Không có thay đổi.")
         elif act == "verify":
-            d.execute("UPDATE reports SET verified=1 WHERE id=?", (rid,))
+            at = now()
+            if r["status"] in ("Mới tiếp nhận", "Chờ xác minh", "Đã xác minh"):
+                d.execute("UPDATE reports SET verified=1, verified_at=?, verified_by=?, status='Đã xác minh', status_updated_at=?, status_updated_by=? WHERE id=?",
+                          (at, user, at, user, rid))
+            else:
+                d.execute("UPDATE reports SET verified=1, verified_at=?, verified_by=? WHERE id=?",
+                          (at, user, rid))
             log(rid, user, "Xác minh")
             flash("Đã đánh dấu xác minh.")
         elif act == "status":
             st = request.form.get("status")
             if st in STATUSES:
-                if st == "Đã hoàn thành" and r["priority"] == "P1" and not request.form.get("confirm_close"):
+                if st in TERMINAL_STATUSES and r["priority"] == "P1" and not request.form.get("confirm_close"):
                     flash("Ca P1: tick ô xác nhận trước khi đóng ca.")
                 else:
-                    d.execute("UPDATE reports SET status=? WHERE id=?", (st, rid))
+                    at = now()
+                    if st == "Đã xác minh":
+                        d.execute("UPDATE reports SET status=?, verified=1, verified_at=?, verified_by=?, status_updated_at=?, status_updated_by=? WHERE id=?",
+                                  (st, at, user, at, user, rid))
+                    elif st in ("Mới tiếp nhận", "Chờ xác minh"):
+                        d.execute("UPDATE reports SET status=?, verified=0, status_updated_at=?, status_updated_by=? WHERE id=?",
+                                  (st, at, user, rid))
+                    else:
+                        d.execute("UPDATE reports SET status=?, status_updated_at=?, status_updated_by=? WHERE id=?",
+                                  (st, at, user, rid))
                     log(rid, user, "Đổi trạng thái", f"{r['status']} → {st}")
+        elif act == "ack_p1":
+            if r["priority"] == "P1" and r["status"] not in TERMINAL_STATUSES:
+                d.execute("INSERT INTO p1_alert_ack(report_id,acknowledged_at,acknowledged_by) VALUES(?,?,?) "
+                          "ON CONFLICT(report_id) DO UPDATE SET acknowledged_at=excluded.acknowledged_at, acknowledged_by=excluded.acknowledged_by",
+                          (rid, now(), user))
+                log(rid, user, "Tiếp nhận cảnh báo P1", "Cảnh báo vẫn hiển thị đến khi ca được xử lý.")
         elif act == "dup":
             sid = request.form.get("sid", type=int)
             s = d.execute(
@@ -798,6 +857,7 @@ def case(rid):
         oid = s["b_id"] if s["a_id"] == rid else s["a_id"]
         sugg.append({"sid": s["id"], "score": s["score"], "other": d.execute("SELECT * FROM reports WHERE id=?", (oid,)).fetchone()})
     children = d.execute("SELECT * FROM reports WHERE group_id=?", (rid,)).fetchall()
+    p1_ack = d.execute("SELECT * FROM p1_alert_ack WHERE report_id=?", (rid,)).fetchone()
     events = d.execute("SELECT * FROM events WHERE report_id=? ORDER BY id", (rid,)).fetchall()
     missing = json.loads(r["missing_fields"] or "[]")
     questions = []
@@ -813,7 +873,7 @@ def case(rid):
     return render_template("case.html", r=r, needs_all=ai.NEEDS, needs_sel=json.loads(r["needs"] or "[]"),
                            vulnerable=json.loads(r["vulnerable"] or "[]"), danger=json.loads(r["danger_signs"] or "[]"),
                            missing=missing, sugg=sugg, children=children, events=events, statuses=STATUSES,
-                           questions=questions, wait=wait_minutes(r["created_at"]))
+                           questions=questions, wait=wait_minutes(r["created_at"]), p1_ack=p1_ack)
 
 
 @app.route("/case/<int:rid>/print")
@@ -876,7 +936,8 @@ def import_demo():
     texts = [r["text"] for r in csv.DictReader(open(path, encoding="utf-8-sig"))]
     ids, secs, err = create_reports(texts, "bộ dữ liệu mẫu", actor=session["user"])
     n_p1 = db().execute("SELECT COUNT(*) c FROM reports WHERE priority='P1' AND id IN (%s)" % ",".join("?" * len(ids)), ids).fetchone()["c"]
-    flash(f"Đã xử lý {len(ids)} tin trong {secs} giây (AI_MODE={ai.default_ai_mode()}); {n_p1} tin mức P1." + (f" Lỗi AI: {err}" if err else ""))
+    status = "đã dùng Rules dự phòng, cần xác minh" if err and ai.default_ai_mode() == "gemini" else f"AI_MODE={ai.default_ai_mode()}"
+    flash(f"Đã xử lý {len(ids)} tin trong {secs} giây ({status}); {n_p1} tin mức P1." + (f" Lỗi AI: {err}" if err else ""))
     return redirect(url_for("dashboard"))
 
 
@@ -910,10 +971,17 @@ def stats():
     total = one("SELECT COUNT(*) FROM reports")
     data = {
         "total": total,
+        "new_reports": one("SELECT COUNT(*) FROM reports WHERE status='Mới tiếp nhận'"),
+        "p1_unresolved": one("SELECT COUNT(*) FROM reports WHERE priority='P1' AND status NOT IN (?,?)", *TERMINAL_STATUSES),
+        "verifying": one("SELECT COUNT(*) FROM reports WHERE status='Chờ xác minh'"),
+        "in_progress": one("SELECT COUNT(*) FROM reports WHERE status='Đang xử lý'"),
+        "supported": one("SELECT COUNT(*) FROM reports WHERE status='Đã hỗ trợ'"),
         "cases": one("SELECT COUNT(*) FROM reports WHERE group_id IS NULL"),
         "merged": one("SELECT COUNT(*) FROM reports WHERE group_id IS NOT NULL"),
         "by_priority": {p: one("SELECT COUNT(*) FROM reports WHERE group_id IS NULL AND priority=?", p) for p in ("P1", "P2", "P3")},
         "by_status": {s: one("SELECT COUNT(*) FROM reports WHERE group_id IS NULL AND status=?", s) for s in STATUSES},
+        "by_area": db().execute("SELECT COALESCE(NULLIF(TRIM(location),''),'Chưa rõ địa điểm') AS area, COUNT(*) AS count "
+                                 "FROM reports WHERE group_id IS NULL GROUP BY area ORDER BY count DESC, area LIMIT 8").fetchall(),
         "need_verify": one("SELECT COUNT(*) FROM reports WHERE needs_verification=1 AND verified=0"),
         "edited": one("SELECT COUNT(*) FROM reports WHERE edited_by_human=1"),
         "changed_priority": one("SELECT COUNT(*) FROM reports WHERE ai_priority IS NOT NULL AND ai_priority<>priority"),
@@ -948,7 +1016,7 @@ def stats():
 @login_required
 def print_list():
     rows = []
-    for r in db().execute("""SELECT * FROM reports WHERE group_id IS NULL AND status<>'Đã hoàn thành'
+    for r in db().execute("""SELECT * FROM reports WHERE group_id IS NULL AND status NOT IN ('Đã hỗ trợ','Đã hủy / Tin trùng')
                              ORDER BY CASE priority WHEN 'P1' THEN 1 WHEN 'P2' THEN 2 WHEN 'P3' THEN 3 ELSE 9 END,
                              created_at"""):
         d = dict(r)

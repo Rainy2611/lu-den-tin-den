@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block body %}<h1>Nhập tin hộ / dán từ nhóm chat</h1>
 <div class="content-narrow"><div class="card">
-    <form method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <form method="post" data-loading><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <p>Nguồn<select name="source">
                 <option>cán bộ nhập hộ</option>
                 <option>điện thoại</option>

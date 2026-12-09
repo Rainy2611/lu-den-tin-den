@@ -1,92 +1,121 @@
-{% extends "base.html" %}{% block title %}Bảng điều phối · Lũ Đến Tin Đến{% endblock %}{% block body %}
-<div class="toolbar">
-    <h1>Bảng điều phối</h1><label class="chk noprint mute"><input type="checkbox" id="auto"> Tự làm mới mỗi 30
-        giây</label>
-</div>
-{% if kpi.p1 %}<div class="alert"><b>Cảnh báo:</b> có <b>{{ kpi.p1 }}</b> ca P1 chưa hoàn thành. Nguy hiểm tính mạng:
-    liên hệ lực lượng chức năng <b>112 / 114 / 115</b>. Hệ thống không tự gọi và không tự điều động.</div>{% endif %}
-<div class="kpis dashboard-kpis" aria-label="Lọc nhanh ca điều phối">
-    <a class="kpi k1 {{ 'on' if q.priority=='P1' }}" href="?priority=P1"><b>{{ kpi.p1 }}</b><span>P1 · Khẩn cấp (đang
-            mở)</span></a>
-    <a class="kpi k2 {{ 'on' if q.priority=='P2' }}" href="?priority=P2"><b>{{ kpi.p2 }}</b><span>P2 · Ưu tiên
-            cao</span></a>
-    <a class="kpi kvf {{ 'on' if q.verify=='1' }}" href="?verify=1"><b>{{ kpi.verify }}</b><span>Cần xác minh</span></a>
-    <a class="kpi kl {{ 'on' if q.late=='1' }}" href="?late=1"><b>{{ kpi.late }}</b><span>Quá {{ threshold }} phút · P1/P2</span></a>
-    <a class="kpi kopen {{ 'on' if q.open=='1' }}" href="?open=1"><b>{{ kpi.p1 + kpi.p2 + kpi.p3 }}</b><span>Tổng ca đang mở · P3: {{ kpi.p3 }}<br>{{ kpi.reports }} tin → {{ kpi.cases }} ca</span></a>
-</div>
-<div class="card">
-    <div class="toolbar dashboard-filters">
-        <div class="chips"><a class="chip {{ 'on' if not q.priority }}" href="?">Tất cả</a><a
-                class="chip c1 {{ 'on' if q.priority=='P1' }}" href="?priority=P1">P1</a><a
-                class="chip c2 {{ 'on' if q.priority=='P2' }}" href="?priority=P2">P2</a><a
-                class="chip c3 {{ 'on' if q.priority=='P3' }}" href="?priority=P3">P3</a></div>
-        <form method="get"><select name="priority" aria-label="Mức ưu tiên">
-                <option value="">Mọi mức ưu tiên</option>{% for p in ['P1','P2','P3'] %}<option value="{{ p }}" {{ 'selected' if q.priority==p }}>{{ p }}</option>{% endfor %}
-            </select>
-            <select name="status"><option value="">Mọi trạng thái</option>{% for s in statuses %}<option {{ 'selected' if q.status==s }}>{{ s }}</option>{% endfor %}</select>
-            <input type="text" name="area" placeholder="Lọc theo khu vực" value="{{ q.area or '' }}">
-            <label class="chk"><input type="checkbox" name="verify" value="1" {{ 'checked' if q.verify=='1' }}> Cần xác minh</label>
-            <div class="filter-actions"><button type="submit">Lọc</button><a class="btn sec" href="{{ url_for('dashboard') }}">Đặt lại</a></div>
-        </form>
+{% extends "base.html" %}
+{% block title %}Tổng quan điều phối · Lũ Đến Tin Đến{% endblock %}
+{% block body %}
+<section class="page-intro dashboard-intro">
+  <div><p class="eyebrow">TRUNG TÂM ĐIỀU PHỐI</p><h1>Tổng quan tin báo</h1><p class="muted-lead">Theo dõi mức độ ưu tiên, tiến độ xử lý và vị trí có tọa độ hợp lệ.</p></div>
+  <label class="refresh-control"><input type="checkbox" id="auto"> Tự làm mới mỗi 30 giây</label>
+</section>
+
+{% if p1_alerts %}
+<section class="alert p1-alert-panel" aria-labelledby="p1-alert-title">
+  <div class="alert-heading"><span class="alert-symbol" aria-hidden="true">!</span><div><h2 id="p1-alert-title">P1 tồn đọng · {{ p1_alerts|length }} tin</h2><p>Đã quá ngưỡng nhắc việc {{ p1_threshold }} phút. Đây không phải thời hạn cứu hộ.</p></div></div>
+  {% for a in p1_alerts %}<article class="p1-alert-row">
+    <div><a href="{{ url_for('case',rid=a.id) }}"><strong>{{ a.code }}</strong> · {{ a.location or 'Chưa rõ địa điểm' }}</a>
+      <p>Tồn {{ a.wait }} phút <span class="sep-dot">·</span> {{ a.status }}{% if not a.verified %} <span class="text-danger">· Chưa xác minh</span>{% endif %}</p>
+      {% if a.acknowledged_at %}<small>Đã tiếp nhận lúc {{ a.acknowledged_at }} bởi {{ a.acknowledged_by }}. Cảnh báo vẫn hiện đến khi xử lý.</small>{% endif %}
     </div>
-</div>
-<details class="tools card noprint">
-    <summary>Công cụ demo &amp; xuất dữ liệu</summary>
-    <div class="row">
-        <form method="post" action="{{ url_for('import_demo') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button>Nạp 100 tin mẫu</button></form>
-        <form method="post" action="{{ url_for('reset_demo') }}" onsubmit="return confirm('Xóa toàn bộ dữ liệu demo?')"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-            <button class="sec">Xóa dữ liệu demo</button></form>
-        <a class="btn sec" href="{{ url_for('export_csv') }}">Xuất CSV</a><a class="btn sec"
-            href="{{ url_for('print_list') }}">Bản in dự phòng</a>
-    </div>
-</details>
-<div class="card tablecard dashboard-table">
-    <table class="resp">
-        <thead>
-            <tr>
-                <th>Mức</th>
-                <th>Khu vực / mã tin</th>
-                <th>Người</th>
-                <th>Nhu cầu</th>
-                <th>Lý do (AI đề xuất)</th>
-                <th>Chờ</th>
-                <th>Trạng thái</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for r in rows %}<tr class="case row-{{ r.priority }} {{ 'done' if r.status=='Đã hoàn thành' }}"
-                data-href="{{ url_for('case', rid=r.id) }}"
-                data-late="{{ '1' if r.wait is not none and r.wait>=threshold and r.priority!='P3' else '0' }}"
-                data-open="{{ '0' if r.status=='Đã hoàn thành' else '1' }}">
-                <td data-label="Ưu tiên"><span class="badge {{ r.priority }}">{{ r.priority }} · {{ pri_label[r.priority] }}</span>{% if
-                    r.needs_verification and not r.verified %}<br><span class="warn">⚑ Cần xác minh</span>{% endif %}
-                </td>
-                <td data-label="Khu vực / mã ca" class="cell-loc"><a href="{{ url_for('case', rid=r.id) }}">{{ r.location or '(thiếu địa chỉ)'
-                        }}</a><br><span class="mute">{{ r.code }}{% if r.merged %} · gộp {{ r.merged }} tin{% endif %}{%
-                        if r.has_dup %} · <b class="warn">có thể trùng</b>{% endif %}</span></td>
-                <td data-label="Người cần hỗ trợ">{{ r.people_count if r.people_count is not none else '?' }}</td>
-                <td data-label="Nhu cầu">{% for n in r.needs_l %}<span class="tag">{{ n }}</span>{% endfor %}</td>
-                <td data-label="Lý do AI" class="case-reason">{{ r.reason }}<br><span class="mute"><span class="conf"><i
-                                style="width:{{ ((r.confidence or 0)*100)|int }}%"></i></span>tự báo {{
-                        '%.0f'|format((r.confidence or 0)*100) }}%</span></td>
-                <td data-label="Thời gian chờ">{% if r.wait is not none %}<span
-                        class="wait-badge {{ 'late' if r.wait>=threshold and r.priority!='P3' }}">{{ r.wait }} phút</span>{%
-                    endif %}</td>
-                <td data-label="Trạng thái"><span class="pill s{{ statuses.index(r.status) }}">{{ r.status }}</span></td>
-            </tr>
-            {% else %}<tr>
-                <td colspan="7" class="mute dashboard-empty">Chưa có tin phù hợp. Mở "Công cụ demo" rồi bấm <b>Nạp
-                        100 tin mẫu</b>, hoặc vào <a href="{{ url_for('intake') }}">Nhập tin</a>.</td>
-            </tr>{% endfor %}</tbody>
-    </table>
-</div>{% endblock %}
+    {% if not a.acknowledged_at %}<form method="post" action="{{ url_for('case',rid=a.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="ack_p1"><button class="btn sec">Đã tiếp nhận cảnh báo</button></form>{% endif %}
+  </article>{% endfor %}
+</section>
+{% endif %}
+
+<section class="kpis dashboard-kpis" aria-label="Số liệu tin báo">
+  <article class="kpi">
+    <div class="kpi-head"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4.5h8M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1Z"/><path d="M7 5.5H5.8A1.8 1.8 0 0 0 4 7.3v12A1.7 1.7 0 0 0 5.7 21h12.6a1.7 1.7 0 0 0 1.7-1.7v-12a1.8 1.8 0 0 0-1.8-1.8H17"/><path d="M8 11h8M8 15h8"/></svg></span><span class="kpi-title">Tổng tin báo</span></div>
+    <b>{{ kpi.reports }}</b><span class="kpi-caption">Toàn bộ tin đã tiếp nhận</span>
+  </article>
+  <a class="kpi k1" href="{{ url_for('dashboard',priority='P1') }}">
+    <div class="kpi-head"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.9 19a1.3 1.3 0 0 0 1.1 2h16a1.3 1.3 0 0 0 1.1-2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></span><span class="kpi-title">P1 chưa xử lý</span></div>
+    <b>{{ kpi.p1_unresolved }}</b><span class="kpi-caption">Ưu tiên khẩn cấp</span>
+  </a>
+  <a class="kpi kvf" href="{{ url_for('dashboard',status='Chờ xác minh') }}">
+    <div class="kpi-head"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="kpi-title">Đang xác minh</span></div>
+    <b>{{ kpi.verifying }}</b><span class="kpi-caption">Chờ kiểm tra thông tin</span>
+  </a>
+  <a class="kpi k2" href="{{ url_for('dashboard',status='Đang xử lý') }}">
+    <div class="kpi-head"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="kpi-title">Đang xử lý</span></div>
+    <b>{{ kpi.in_progress }}</b><span class="kpi-caption">Đang được điều phối</span>
+  </a>
+  <a class="kpi k3" href="{{ url_for('dashboard',status='Đã hỗ trợ') }}">
+    <div class="kpi-head"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 7 10 17l-5-5"/><path d="M12 22a10 10 0 1 0-10-10"/></svg></span><span class="kpi-title">Đã hỗ trợ</span></div>
+    <b>{{ kpi.supported }}</b><span class="kpi-caption">Đã ghi nhận hỗ trợ</span>
+  </a>
+</section>
+
+<section class="card priority-summary" aria-label="Phân bố tin đang mở theo mức ưu tiên">
+  <div class="section-title"><div><p class="eyebrow">MỨC ĐỘ ƯU TIÊN</p><h2>Tin đang mở</h2></div><a href="#reports" class="text-link">Đến danh sách tin ↓</a></div>
+  {% set open_count = kpi.p1 + kpi.p2 + kpi.p3 %}{% set total_open = [open_count, 1]|max %}
+  <div class="priority-bars">
+    {% for p,count,color in [('P1',kpi.p1,'p1'),('P2',kpi.p2,'p2'),('P3',kpi.p3,'p3')] %}
+    <div class="priority-bar-row"><strong class="badge {{ p }}">{{ p }} · {{ pri_label[p] }}</strong><div class="bar-track" role="progressbar" aria-label="{{ p }}: {{ count }} tin; tổng {{ open_count }} tin đang mở" aria-valuemin="0" aria-valuemax="{{ total_open }}" aria-valuenow="{{ count }}"><i class="bar-fill {{ color }} {{ 'has-value' if count else 'is-zero' }}" style="width:{{ (count/total_open*100)|int }}%"></i></div><b>{{ count }}</b></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card map-card" id="map">
+  <div class="section-title"><div><p class="eyebrow">VỊ TRÍ HIỆN TRƯỜNG</p><h2>Bản đồ tin báo</h2><p class="muted-lead">Chỉ hiển thị tọa độ được hệ thống xác thực; nhấn ghim để mở tin.</p></div><div class="map-legend"><span class="badge P1">P1 · Khẩn cấp</span><span class="badge P2">P2 · Ưu tiên</span><span class="badge P3">P3 · Thông thường</span></div></div>
+  {% set map_points = namespace(items=[]) %}
+  {% for r in rows %}{% set gps = r|report_gps %}{% if gps %}{% set _ = map_points.items.append({'id':r.id,'code':r.code,'location':r.location or 'Chưa rõ địa điểm','priority':r.priority,'status':r.status,'lat':gps.lat,'lon':gps.lon}) %}{% endif %}{% endfor %}
+  {% if map_points.items %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'"><div id="dashboard-map" class="dashboard-map" role="application" aria-label="Bản đồ vị trí các tin báo"></div>
+  <script type="application/json" id="map-points">{{ map_points.items|tojson }}</script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s)"></script>
+  {% else %}<div class="empty-state map-empty"><span aria-hidden="true">⌖</span><strong>Chưa có vị trí GPS hợp lệ</strong><p>Tin có địa chỉ dạng chữ vẫn xuất hiện trong danh sách bên dưới.</p></div>{% endif %}
+</section>
+
+<section class="card report-section" id="reports">
+  <div class="section-title"><div><p class="eyebrow">TIẾP NHẬN &amp; ĐIỀU PHỐI</p><h2>Danh sách tin báo</h2><p class="muted-lead">Chọn một tin để xem chi tiết và cập nhật trạng thái.</p></div>
+    <details class="tools"><summary>Công cụ dữ liệu</summary><div class="row tool-actions">
+      <form method="post" action="{{ url_for('import_demo') }}" data-loading><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="btn sec">Nạp 100 tin mẫu</button></form>
+      <form method="post" action="{{ url_for('reset_demo') }}" onsubmit="return confirm('Xóa toàn bộ dữ liệu demo?')"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="btn sec">Xóa dữ liệu demo</button></form>
+      <a class="btn sec" href="{{ url_for('export_csv') }}">Xuất CSV</a><a class="btn sec" href="{{ url_for('print_list') }}">Bản in dự phòng</a>
+    </div></details>
+  </div>
+  <div class="report-toolbar">
+    <form method="get" class="dashboard-filter-form">
+      <label>Mức ưu tiên<select name="priority"><option value="">Tất cả mức</option>{% for p in ['P1','P2','P3'] %}<option value="{{ p }}" {{ 'selected' if q.priority==p }}>{{ p }} · {{ pri_label[p] }}</option>{% endfor %}</select></label>
+      <label>Trạng thái<select name="status"><option value="">Tất cả trạng thái</option>{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if q.status==s }}>{{ s }}</option>{% endfor %}</select></label>
+      <label>Khu vực<input type="search" name="area" placeholder="Nhập tên khu vực" value="{{ q.area or '' }}"></label>
+      <label class="verify-filter"><input type="checkbox" name="verify" value="1" {{ 'checked' if q.verify=='1' }}> Cần xác minh</label>
+      <div class="filter-actions"><button class="btn">Lọc</button><a class="btn sec" href="{{ url_for('dashboard') }}#reports">Đặt lại</a></div>
+    </form>
+    <label class="quick-search">Tìm trong danh sách<input type="search" id="quick-search" placeholder="Mã tin, địa điểm, nội dung…"></label>
+  </div>
+
+  <div class="tablecard dashboard-table"><table class="resp report-table">
+    <thead><tr><th>Ưu tiên</th><th>Mã tin / khu vực</th><th>Tiếp nhận</th><th>Nhu cầu &amp; dấu hiệu</th><th>Đánh giá AI</th><th>Thời gian chờ</th><th>Trạng thái</th><th><span class="sr-only">Thao tác</span></th></tr></thead>
+    <tbody id="report-list">
+      {% for r in rows %}<tr class="case row-{{ r.priority }} {{ 'done' if r.status in ['Đã hỗ trợ','Đã hủy / Tin trùng'] }}" data-href="{{ url_for('case',rid=r.id) }}" data-search="{{ r.raw_text or '' }}" data-late="{{ '1' if r.wait is not none and r.wait>=threshold and r.priority!='P3' else '0' }}" data-open="{{ '0' if r.status in ['Đã hỗ trợ','Đã hủy / Tin trùng'] else '1' }}">
+        <td data-label="Ưu tiên"><span class="badge {{ r.priority }}">{{ r.priority }} · {{ pri_label[r.priority] }}</span>{% if r.needs_verification and not r.verified %}<span class="row-note">Cần xác minh</span>{% endif %}</td>
+        <td data-label="Mã tin / khu vực" class="cell-loc"><a href="{{ url_for('case',rid=r.id) }}">{{ r.code }}</a><span class="row-subtitle">{{ r.location or 'Chưa rõ địa điểm' }}</span>{% if r.merged %}<span class="row-note">Có {{ r.merged }} tin liên quan</span>{% endif %}{% if r.has_dup %}<span class="row-note">Có thể trùng</span>{% endif %}</td>
+        <td data-label="Tiếp nhận">{{ r.created_at }}</td>
+        <td data-label="Nhu cầu & dấu hiệu">{% for n in r.needs_l %}<span class="tag">{{ n }}</span>{% endfor %}{% if not r.needs_l %}<span class="muted">Chưa ghi nhận</span>{% endif %}</td>
+        <td data-label="Đánh giá AI" class="case-reason">{{ r.reason }}<span class="confidence-label">Độ tin cậy {{ '%.0f'|format((r.confidence or 0)*100) }}%</span></td>
+        <td data-label="Thời gian chờ">{% if r.wait is not none %}<span class="wait-badge {{ 'late' if r.wait>=threshold and r.priority!='P3' }}">{{ r.wait }} phút</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td data-label="Trạng thái"><span class="status-label">{{ r.status }}</span></td>
+        <td data-label="Thao tác"><a class="btn sec row-open" href="{{ url_for('case',rid=r.id) }}">Xem tin</a></td>
+      </tr>{% else %}<tr class="empty-row"><td colspan="8"><div class="empty-state"><strong>Chưa có tin phù hợp</strong><p>Thử thay đổi bộ lọc hoặc xem lại sau khi có tin mới.</p></div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p id="search-empty" class="empty-state" hidden>Không tìm thấy tin khớp với từ khóa.</p>
+</section>
+
+<details class="tools card secondary-tools"><summary>Nhập tin hộ từ nhóm chat</summary><p class="muted-lead">Nhập nhiều tin do cán bộ tiếp nhận qua điện thoại hoặc nhóm chat.</p><a class="btn sec" href="{{ url_for('intake') }}">Mở nhập tin hộ</a></details>
+{% endblock %}
+
 {% block scripts %}
 <script>
-    document.querySelectorAll('tr.case').forEach(function (tr) { tr.addEventListener('click', function (e) { if (e.target.closest('a,button,input,select')) return; location.href = tr.dataset.href; }); });
-    var auto = document.getElementById('auto'), timer = null;
-    function setAuto(on) { clearInterval(timer); if (on) timer = setInterval(function () { location.reload(); }, 30000); }
-    try { auto.checked = localStorage.getItem('autoRefresh') === '1'; setAuto(auto.checked); } catch (e) { }
-    auto.addEventListener('change', function () { setAuto(auto.checked); try { localStorage.setItem('autoRefresh', auto.checked ? '1' : '0'); } catch (e) { } });
-    var params=new URLSearchParams(location.search),mode=params.has('late')?'late':(params.has('open')?'open':null);
-    if(mode){document.querySelectorAll('tr.case').forEach(function(tr){tr.hidden=mode==='late'?tr.dataset.late!=='1':tr.dataset.open!=='1';});}
-</script>{% endblock %}
+(function(){
+  var search=document.getElementById('quick-search'),list=document.getElementById('report-list'),empty=document.getElementById('search-empty');
+  if(search&&list){search.addEventListener('input',function(){var q=search.value.trim().toLocaleLowerCase('vi'),visible=0;list.querySelectorAll('tr.case').forEach(function(row){var haystack=(row.textContent+' '+(row.dataset.search||'')).toLocaleLowerCase('vi'),match=haystack.includes(q);row.hidden=!match;if(match)visible++;});empty.hidden=visible!==0;});}
+  document.querySelectorAll('tr.case').forEach(function(row){row.addEventListener('click',function(e){if(!e.target.closest('a,button,input,select'))location.href=row.dataset.href;});});
+  var auto=document.getElementById('auto'),timer=null;function setAuto(on){clearInterval(timer);if(on)timer=setInterval(function(){location.reload();},30000);}
+  if(auto){try{auto.checked=localStorage.getItem('autoRefresh')==='1';setAuto(auto.checked);}catch(e){}auto.addEventListener('change',function(){setAuto(auto.checked);try{localStorage.setItem('autoRefresh',auto.checked?'1':'0');}catch(e){}});}
+  var params=new URLSearchParams(location.search),mode=params.has('late')?'late':(params.has('open')?'open':null);if(mode)document.querySelectorAll('tr.case').forEach(function(row){row.hidden=mode==='late'?row.dataset.late!=='1':row.dataset.open!=='1';});
+  var node=document.getElementById('map-points'),mapBox=document.getElementById('dashboard-map');if(!node||!mapBox)return;
+  var points=JSON.parse(node.textContent||'[]');function initMap(attempt){if(typeof L==='undefined'){if(attempt<20)setTimeout(function(){initMap(attempt+1);},300);return;}
+    var map=L.map(mapBox).setView([16.2,108.2],6);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);var bounds=[];
+    points.forEach(function(p){var priority=['P1','P2','P3'].includes(p.priority)?p.priority:'P3';var icon=L.divIcon({className:'priority-marker marker-'+priority,html:'<span>'+priority+'</span>',iconSize:[38,32],iconAnchor:[19,16]});var marker=L.marker([p.lat,p.lon],{icon:icon}).addTo(map);marker.bindTooltip(p.code+' · '+priority);marker.on('click',function(){window.location.assign('/case/'+encodeURIComponent(p.id));});bounds.push([p.lat,p.lon]);});if(bounds.length>1)map.fitBounds(bounds,{padding:[24,24],maxZoom:14});else if(bounds.length)map.setView(bounds[0],14);
+  }initMap(0);
+})();
+</script>
+{% endblock %}

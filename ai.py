@@ -346,7 +346,7 @@ def gemini_analyze_batch(items):
     """items: list[{'text': str, 'attachment': (mime, bytes) | None}] -> list[dict]"""
     results = [None] * len(items)
     simple = [i for i, it in enumerate(items) if not it.get("attachment")]
-    chunk = max(1, int(os.environ.get("BATCH_SIZE", "10")))
+    chunk = max(1, int(os.environ.get("BATCH_SIZE", "20")))
 
     for s in range(0, len(simple), chunk):
         idxs = simple[s:s + chunk]
@@ -370,11 +370,8 @@ def gemini_analyze_batch(items):
         for k, i in enumerate(idxs):
             if k in by_id:
                 results[i] = by_id[k]
-            else:
-                try:
-                    results[i] = _analyze_single_item(items[i])
-                except Exception:  # noqa: BLE001
-                    results[i] = None
+        if any(results[i] is None for i in idxs):
+            raise RuntimeError("Gemini trả thiếu kết quả cho lô tin")
 
     for i, it in enumerate(items):
         if it.get("attachment"):

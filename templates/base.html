@@ -1,56 +1,58 @@
 <!doctype html>
 <html lang="vi">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{% block title %}Lũ Đến Tin Đến{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='chat.css') }}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>{% block title %}Lũ Đến Tin Đến{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='chat.css') }}">
 </head>
-
-<body class="{{ 'on-submit' if request.endpoint == 'submit' else '' }}">
-    <header class="top">
-        <div class="in"><a class="brand" href="{{ url_for('home') }}"><span class="logo"><svg viewBox="0 0 24 24"
-                        aria-hidden="true">
-                        <path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" />
-                        <path d="M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" />
-                        <path d="M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" />
-                    </svg></span><span class="name">Lũ Đến Tin Đến<small>Hỗ trợ tổng hợp &amp; ưu tiên tin báo mưa
-                        lũ</small></span></a>
-            <div class="nav-tools">
-                {% if session.user %}<span class="duty-status"><i></i>Trực ban hoạt động</span>{% endif %}
-                <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="Mở menu">☰</button>
-            </div>
-            <nav class="menu" id="main-nav">{% set ep = request.endpoint %}
-                {% if session.user %}<a class="{{ 'on' if ep in ['dashboard','case'] }}"
-                    href="{{ url_for('dashboard') }}">Bảng điều phối</a>
-                <a class="{{ 'on' if ep=='intake' }}" href="{{ url_for('intake') }}">Nhập tin</a>
-                <a class="{{ 'on' if ep=='print_list' }}" href="{{ url_for('print_list') }}">Bản in</a>
-                <a class="{{ 'on' if ep=='stats' }}" href="{{ url_for('stats') }}">Thống kê</a>
-                <a class="{{ 'on' if ep=='flow' }}" href="{{ url_for('flow') }}">Quy trình</a>
-                <a class="{{ 'on' if ep=='submit' }}" href="{{ url_for('submit') }}">Biểu mẫu dân</a>
-                {% if session.role == 'admin' %}<a class="{{ 'on' if ep=='admin_users' }}"
-                    href="{{ url_for('admin_users') }}">Cán bộ</a>{% endif %}
-                <span class="role-label">{{ 'Admin' if session.role == 'admin' else 'Cán bộ trực' }}</span>
-                <a class="nav-logout" href="{{ url_for('logout') }}">Thoát · {{ session.user }}</a>
-                {% else %}<a class="{{ 'on' if ep=='submit' }}" href="{{ url_for('submit') }}">Gửi tin báo</a><a
-                    class="{{ 'on' if ep=='flow' }}" href="{{ url_for('flow') }}">Quy trình</a><a
-                    class="{{ 'on' if ep=='login' }}" href="{{ url_for('login') }}">Dành cho cán bộ</a>{% endif %}
-            </nav>
-        </div>
-    </header>
-    <main class="{{ 'wide-main' if request.endpoint in ['dashboard','case','stats','print_list','print_case','admin_users'] else '' }} {{ 'public-main' if request.endpoint in ['submit','thanks','flow','intake'] else '' }} {{ 'auth-main' if request.endpoint in ['login','register'] else '' }} {{ 'citizen-submit' if request.endpoint == 'submit' else '' }}">{% for m in get_flashed_messages() %}
-        {% set msg = m|lower %}
-        {% set tone = 'error' if ('lỗi' in msg or 'sai' in msg or 'không hợp lệ' in msg or 'không được' in msg or 'vượt quá' in msg) else ('warning' if ('chờ' in msg or 'cần xác minh' in msg or 'cần kiểm tra' in msg) else ('success' if ('đã ' in msg or 'thành công' in msg) else 'notice')) %}
-        <div class="flash-banner {{ tone }}" role="status" aria-live="polite"><span class="flash-icon" aria-hidden="true">{{ '!' if tone == 'error' else ('✓' if tone == 'success' else 'i') }}</span><span>{{ m }}</span><button type="button" class="flash-close" aria-label="Đóng thông báo" onclick="this.parentElement.remove()">×</button></div>
-    {% endfor %}{% block body %}{% endblock
-        %}</main>
-    {% if request.endpoint not in ['print_list','print_case'] %}{% include "_chat_widget.html" %}{% endif %}
-    <script>
-        (function(){var t=document.getElementById('nav-toggle'),n=document.getElementById('main-nav');if(t&&n)t.addEventListener('click',function(){var open=t.getAttribute('aria-expanded')==='true';t.setAttribute('aria-expanded',String(!open));n.classList.toggle('menu-open',!open);t.setAttribute('aria-label',open?'Mở menu':'Đóng menu');});document.querySelectorAll('[data-toggle-pin]').forEach(function(b){b.addEventListener('click',function(){var input=b.parentElement.querySelector('input');if(!input)return;var show=input.type==='password';input.type=show?'text':'password';b.setAttribute('aria-label',show?'Ẩn mã PIN':'Hiện mã PIN');b.textContent=show?'Ẩ':'👁';});});})();
-    </script>
-    {% block scripts %}{% endblock %}
+<body class="{{ 'on-submit' if request.endpoint=='submit' else '' }} {{ 'staff-shell' if session.user else 'public-shell' }}">
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="{{ url_for('home') }}" aria-label="Lũ Đến Tin Đến · Trang chủ">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg></span>
+        <span class="name">Lũ Đến Tin Đến<small>Tiếp nhận &amp; điều phối cứu hộ</small></span>
+      </a>
+      <div class="top-tools">
+        {% if session.user %}<span class="duty-status"><i></i>Đang trực · {{ session.user }}</span>{% endif %}
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="Mở menu">☰</button>
+      </div>
+      <nav class="menu" id="main-nav" aria-label="Điều hướng chính">
+        {% set ep=request.endpoint %}
+        {% if session.user %}
+          <a class="{{ 'on' if ep=='dashboard' and not request.args.get('status') and not request.args.get('priority') }}" href="{{ url_for('dashboard') }}">Tổng quan</a>
+          <a class="{{ 'on' if ep=='dashboard' and (request.args.get('status') or request.args.get('priority')) }}" href="{{ url_for('dashboard') }}#reports">Tin báo</a>
+          <a href="{{ url_for('dashboard') }}#map">Bản đồ</a>
+          <a class="{{ 'on' if ep=='stats' }}" href="{{ url_for('stats') }}">Thống kê</a>
+          <details class="nav-more"><summary><span>Thêm</span><span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-more-menu">
+            <a class="{{ 'on' if ep=='intake' }}" href="{{ url_for('intake') }}">Nhập tin hộ</a>
+            <a class="{{ 'on' if ep=='print_list' }}" href="{{ url_for('print_list') }}">Bản in điều phối</a>
+            <a class="{{ 'on' if ep=='flow' }}" href="{{ url_for('flow') }}">Quy trình</a>
+            <a class="{{ 'on' if ep=='submit' }}" href="{{ url_for('submit') }}">Biểu mẫu người dân</a>
+            {% if session.role=='admin' %}<a class="{{ 'on' if ep=='admin_users' }}" href="{{ url_for('admin_users') }}">Quản lý cán bộ</a>{% endif %}
+            <a class="nav-logout" href="{{ url_for('logout') }}">Đăng xuất</a>
+          </div></details>
+        {% else %}
+          <a class="{{ 'on' if ep=='submit' }}" href="{{ url_for('submit') }}">Gửi tin báo</a>
+          <a class="{{ 'on' if ep=='flow' }}" href="{{ url_for('flow') }}">Quy trình tiếp nhận</a>
+          <a class="{{ 'on' if ep=='login' }}" href="{{ url_for('login') }}">Dành cho cán bộ</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="{{ 'wide-main' if request.endpoint in ['dashboard','case','stats','print_list','print_case','admin_users'] else '' }} {{ 'public-main' if request.endpoint in ['submit','thanks','flow','intake'] else '' }} {{ 'auth-main' if request.endpoint in ['login','register'] else '' }} {{ 'citizen-submit' if request.endpoint=='submit' else '' }}">
+    {% for m in get_flashed_messages() %}
+      {% set msg=m|lower %}{% set tone='error' if ('lỗi' in msg or 'sai' in msg or 'không hợp lệ' in msg or 'không được' in msg or 'vượt quá' in msg) else ('warning' if ('chờ' in msg or 'cần xác minh' in msg or 'cần kiểm tra' in msg) else ('success' if ('đã ' in msg or 'thành công' in msg) else 'notice')) %}
+      <div class="flash-banner {{ tone }}" role="status" aria-live="polite"><span class="flash-icon" aria-hidden="true">{{ '!' if tone=='error' else ('✓' if tone=='success' else 'i') }}</span><span>{{ m }}</span><button type="button" class="flash-close" aria-label="Đóng thông báo" onclick="this.parentElement.remove()">×</button></div>
+    {% endfor %}
+    {% block body %}{% endblock %}
+  </main>
+  {% if request.endpoint not in ['print_list','print_case'] %}{% include '_chat_widget.html' %}{% endif %}
+  <script>
+    (function(){var t=document.getElementById('nav-toggle'),n=document.getElementById('main-nav');if(t&&n)t.addEventListener('click',function(){var open=t.getAttribute('aria-expanded')==='true';t.setAttribute('aria-expanded',String(!open));n.classList.toggle('menu-open',!open);t.setAttribute('aria-label',open?'Mở menu':'Đóng menu');});document.querySelectorAll('[data-toggle-pin]').forEach(function(b){b.addEventListener('click',function(){var input=b.parentElement.querySelector('input');if(!input)return;var show=input.type==='password';input.type=show?'text':'password';b.setAttribute('aria-label',show?'Ẩn mã PIN':'Hiện mã PIN');b.textContent=show?'Ẩn':'Hiện';});});document.querySelectorAll('form[data-loading]').forEach(function(form){form.addEventListener('submit',function(){var button=form.querySelector('button[type=submit],button:not([type])');if(!button)return;button.dataset.label=button.textContent;button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Đang xử lý…';});});})();
+  </script>
+  {% block scripts %}{% endblock %}
 </body>
-
 </html>

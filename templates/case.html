@@ -21,6 +21,8 @@
   </div>
   <div class="case-meta-strip">
     <div class="case-meta-item"><span>Tiếp nhận &amp; thời gian chờ</span><strong>{{ r.created_at }}</strong><small>{{ wait }} phút đang chờ</small></div>
+    <div class="case-meta-item"><span>Xác minh</span><strong>{{ r.verified_at or 'Chưa xác minh' }}</strong><small>{{ r.verified_by or 'Chưa có cán bộ ghi nhận' }}</small></div>
+    <div class="case-meta-item"><span>Cập nhật trạng thái</span><strong>{{ r.status_updated_at or r.created_at }}</strong><small>{{ r.status_updated_by or 'Hệ thống tiếp nhận' }}</small></div>
     <div class="case-meta-item"><span>Nguồn tin &amp; độ tin cậy AI</span><strong>{{ r.source or 'Chưa rõ nguồn' }} · {{ '%.0f'|format((r.confidence or 0)*100) }}%</strong>{% if r.edited_by_human %}<small class="case-edited-mark">Đã được cán bộ chỉnh sửa</small>{% else %}<small>Đề xuất tự động</small>{% endif %}</div>
     <div class="case-meta-item"><span>Quy mô &amp; mức ngập</span><strong>{{ r.people_count if r.people_count is not none else 'Chưa rõ' }} người</strong><small>{{ r.water_level or 'Chưa có thông tin mức nước' }}</small></div>
     <div class="case-meta-item"><span>Đơn vị phụ trách</span><strong>{{ r.assigned_to or 'Chưa phân công' }}</strong><small>Thông tin điều phối hiện tại</small></div>
@@ -53,9 +55,22 @@
       <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'">
       <div id="inline-map-box" class="case-map"></div>
       <div class="case-map-actions"><a class="btn sec" id="gmaps-ext-link" href="https://www.google.com/maps?q={{ gps.lat }},{{ gps.lon }}" target="_blank" rel="noopener">Mở trên Google Maps</a><button type="button" class="sec" id="copy-coords-btn">Sao chép tọa độ</button></div>
+      <section class="route-planner" id="route-planner" aria-labelledby="route-title">
+        <div class="route-planner-heading"><div><p class="eyebrow">ĐIỀU HƯỚNG CỨU HỘ</p><h3 id="route-title">Tạo tuyến từ vị trí cán bộ</h3></div><span class="route-badge">OSRM · OpenStreetMap</span></div>
+        <p class="route-privacy-note">Khi yêu cầu tuyến đường, tọa độ xuất phát và điểm cứu hộ sẽ được gửi tới máy chủ định tuyến OSRM công khai bên ngoài để tính tuyến. Đây là dịch vụ demo, không đảm bảo khả dụng. Chỉ tiếp tục nếu bạn đồng ý; hãy xác minh điều kiện thực tế.</p>
+        <div class="route-actions"><button type="button" id="route-current-btn">Lấy vị trí &amp; chỉ đường</button><a class="btn sec" id="route-google-link" href="#" target="_blank" rel="noopener" hidden>Mở tuyến trên Google Maps</a></div>
+        <p class="route-status" id="route-status" role="status" aria-live="polite">Điểm đến là tọa độ GPS của tin báo; vị trí xuất phát sẽ lấy từ thiết bị này khi bạn nhấn nút.</p>
+        <div class="route-result" id="route-result" hidden></div>
+        <details class="route-manual" id="route-manual">
+          <summary>Nhập vị trí xuất phát thủ công</summary>
+          <p class="mute">Nhập tọa độ GPS dạng thập phân trong phạm vi Việt Nam.</p>
+          <div class="route-coordinate-fields"><label>Vĩ độ xuất phát<input type="number" id="route-origin-lat" min="8" max="23.5" step="any" inputmode="decimal" placeholder="Ví dụ: 16.05"></label><label>Kinh độ xuất phát<input type="number" id="route-origin-lon" min="102" max="110.5" step="any" inputmode="decimal" placeholder="Ví dụ: 108.20"></label></div>
+          <button type="button" class="sec" id="route-manual-btn">Tạo tuyến từ vị trí này</button>
+        </details>
+      </section>
       <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s)"></script>
       {% else %}
-      <div class="case-address-only"><span>Địa chỉ / mô tả vị trí</span><strong>{{ r.location or 'Chưa có địa chỉ' }}</strong><p>Ca này chưa có tọa độ GPS để hiển thị bản đồ trong ứng dụng.</p>{% if r.location %}<a class="btn sec" href="https://www.google.com/maps/search/?api=1&amp;query={{ r.location|urlencode }}" target="_blank" rel="noopener">Tìm địa chỉ trên Google Maps</a>{% endif %}</div>
+      <div class="case-address-only"><span>Địa chỉ / mô tả vị trí</span><strong>{{ r.location or 'Chưa có địa chỉ' }}</strong><p>Ca này chưa có tọa độ GPS hợp lệ để hiển thị bản đồ hoặc tính tuyến đường trong ứng dụng.</p>{% if r.location %}<a class="btn sec" href="https://www.google.com/maps/search/?api=1&amp;query={{ r.location|urlencode }}" target="_blank" rel="noopener">Tìm địa chỉ trên Google Maps</a>{% endif %}</div>
       {% endif %}
     </section>
     {% endif %}
@@ -79,7 +94,7 @@
   <div class="case-col case-col-right">
     <section class="card case-card case-editor">
       <div class="case-card-head"><div><p class="eyebrow">ĐIỀU PHỐI</p><h2>Cập nhật &amp; chuẩn hóa thông tin</h2></div></div>
-      <form method="post" class="case-edit-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="save">
+      <form method="post" class="case-edit-form" data-loading><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="save">
         <div class="case-edit-grid">
           <label class="case-form-field">Địa điểm chuẩn hóa<input type="text" name="location" value="{{ r.location or '' }}"></label>
           <label class="case-form-field">Số người<input type="number" name="people_count" min="0" value="{{ r.people_count if r.people_count is not none else '' }}"></label>
@@ -94,10 +109,11 @@
 
     <section class="card case-card case-status-card">
       <div class="case-card-head"><div><p class="eyebrow">TIẾN ĐỘ XỬ LÝ</p><h2>Cập nhật trạng thái</h2></div></div>
-      <form method="post" class="case-status-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="status">
+      <form method="post" class="case-status-form" data-loading><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="status">
         <select name="status" aria-label="Trạng thái xử lý">{% for s in statuses %}<option {{ 'selected' if r.status==s }}>{{ s }}</option>{% endfor %}</select><button type="submit">Cập nhật trạng thái</button>
         {% if r.priority=='P1' %}<label class="case-confirm-close"><input type="checkbox" name="confirm_close" value="1"> Tôi xác nhận ca P1 đã được xử lý</label>{% endif %}
       </form>
+      {% if r.priority=='P1' and r.status not in ['Đã hỗ trợ','Đã hủy / Tin trùng'] %}{% if p1_ack %}<p class="mute">Đã tiếp nhận cảnh báo lúc {{ p1_ack.acknowledged_at }} bởi {{ p1_ack.acknowledged_by }}. Cảnh báo còn hiển thị đến khi xử lý.</p>{% else %}<form method="post" class="case-alert-ack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="act" value="ack_p1"><button class="sec">Đã tiếp nhận cảnh báo P1</button></form>{% endif %}{% endif %}
     </section>
 
     {% if sugg %}
@@ -123,6 +139,7 @@
 {% if gps %}
 <script>
   let inlineMap = null;
+  let rescueRouteLayers = [];
   document.addEventListener('DOMContentLoaded', function () {
     const lat = {{ gps.lat }};
     const lon = {{ gps.lon }};
@@ -131,16 +148,94 @@
     if (extLink) {
       extLink.href = 'https://www.google.com/maps?q=' + lat + ',' + lon;
     }
+    const routeStatus=document.getElementById('route-status');
+    const routeResult=document.getElementById('route-result');
+    const currentRouteButton=document.getElementById('route-current-btn');
+    const manualRouteButton=document.getElementById('route-manual-btn');
+    const manualRouteDetails=document.getElementById('route-manual');
+    const googleRouteLink=document.getElementById('route-google-link');
+    const originLatField=document.getElementById('route-origin-lat');
+    const originLonField=document.getElementById('route-origin-lon');
+    const validRoutePoint=function(a,b){return Number.isFinite(a)&&Number.isFinite(b)&&!(Math.abs(a)<1e-6&&Math.abs(b)<1e-6)&&a>=8&&a<=23.5&&b>=102&&b<=110.5;};
+    const destinationValid=validRoutePoint(lat,lon);
+    function routeMessage(message,state){if(routeStatus){routeStatus.textContent=message;routeStatus.dataset.state=state||'info';}}
+    function prepareGoogleFallback(startLat,startLon){
+      if(!googleRouteLink||!validRoutePoint(startLat,startLon)||!destinationValid)return;
+      googleRouteLink.href='https://www.google.com/maps/dir/?api=1&origin='+startLat+','+startLon+'&destination='+lat+','+lon+'&travelmode=driving';
+      googleRouteLink.hidden=false;
+    }
+    function setRouteButtonsDisabled(disabled){if(currentRouteButton)currentRouteButton.disabled=disabled;if(manualRouteButton)manualRouteButton.disabled=disabled;}
+    function clearRouteLayers(){if(inlineMap)rescueRouteLayers.forEach(function(layer){inlineMap.removeLayer(layer);});rescueRouteLayers=[];}
+    function showRouteMetrics(route){
+      if(!routeResult)return;
+      routeResult.replaceChildren();
+      const parts=[];
+      if(Number.isFinite(route.distance)){const d=document.createElement('span');d.textContent='Khoảng cách theo tuyến: '+new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(route.distance/1000)+' km';parts.push(d);}
+      if(Number.isFinite(route.duration)){const t=document.createElement('span');t.textContent='Thời gian ước tính: khoảng '+Math.ceil(route.duration/60)+' phút';parts.push(t);}
+      if(parts.length){parts.forEach(function(part){routeResult.appendChild(part);});routeResult.hidden=false;}else routeResult.hidden=true;
+    }
+    async function requestRoute(startLat,startLon){
+      if(!destinationValid){routeMessage('Chưa thể tạo tuyến: tin báo chưa có tọa độ GPS hợp lệ trong phạm vi Việt Nam.','error');return;}
+      if(!validRoutePoint(startLat,startLon)){routeMessage('Tọa độ xuất phát không hợp lệ. Nhập vị trí trong phạm vi Việt Nam.','error');if(manualRouteDetails)manualRouteDetails.open=true;return;}
+      if(!inlineMap){routeMessage('Bản đồ chưa sẵn sàng. Thử lại sau ít giây.','error');return;}
+      if(Date.now()-lastRouteRequestAt<1000){routeMessage('Vui lòng đợi một giây trước khi yêu cầu tuyến đường khác.','info');return;}
+      lastRouteRequestAt=Date.now();
+      prepareGoogleFallback(startLat,startLon);clearRouteLayers();if(routeResult)routeResult.hidden=true;setRouteButtonsDisabled(true);routeMessage('Đang tìm tuyến đường thực tế…','loading');
+      const controller=new AbortController();const timeout=setTimeout(function(){controller.abort();},18000);
+      try{
+        const coords=Number(startLon).toFixed(6)+','+Number(startLat).toFixed(6)+';'+Number(lon).toFixed(6)+','+Number(lat).toFixed(6);
+        const url='https://router.project-osrm.org/route/v1/driving/'+coords+'?overview=full&geometries=geojson&steps=false';
+        const response=await fetch(url,{signal:controller.signal,headers:{'Accept':'application/json'}});
+        if(!response.ok)throw new Error('Dịch vụ định tuyến trả về lỗi HTTP '+response.status+'.');
+        const data=await response.json();
+        if(data.code==='NoRoute')throw new Error('Dịch vụ không tìm thấy tuyến đường giữa hai vị trí.');
+        const route=data.routes&&data.routes[0];
+        if(data.code!=='Ok'||!route||!route.geometry||route.geometry.type!=='LineString'||!Array.isArray(route.geometry.coordinates)||route.geometry.coordinates.length<2)throw new Error('Dịch vụ không trả về tuyến đường hợp lệ.');
+        const casing=L.geoJSON(route.geometry,{style:{color:'#fff',weight:10,opacity:.9,lineCap:'round',lineJoin:'round'}}).addTo(inlineMap);
+        const line=L.geoJSON(route.geometry,{style:{color:'#1266a3',weight:6,opacity:.95,lineCap:'round',lineJoin:'round'}}).addTo(inlineMap);
+        const startIcon=L.divIcon({className:'route-marker route-origin-marker',html:'<span>CÁN BỘ</span>',iconSize:[68,30],iconAnchor:[34,15]});
+        const destinationIcon=L.divIcon({className:'route-marker route-destination-marker',html:'<span>CỨU HỘ</span>',iconSize:[68,30],iconAnchor:[34,15]});
+        const startMarker=L.marker([startLat,startLon],{icon:startIcon}).addTo(inlineMap).bindPopup('Vị trí hiện tại của cán bộ');
+        const destinationMarker=L.marker([lat,lon],{icon:destinationIcon}).addTo(inlineMap).bindPopup('Điểm GPS của tin báo');
+        rescueRouteLayers=[casing,line,startMarker,destinationMarker];
+        inlineMap.fitBounds(L.featureGroup(rescueRouteLayers).getBounds().pad(.16));
+        showRouteMetrics(route);routeMessage('Đã tạo tuyến theo dữ liệu OSRM. Xác minh đường đi và tình hình hiện trường trước khi di chuyển.','success');
+      }catch(error){
+        const message=error.name==='AbortError'?'Dịch vụ định tuyến quá thời gian chờ. Bạn có thể thử lại hoặc mở Google Maps.':(error.message||'Không thể lấy tuyến đường lúc này.');
+        routeMessage(message,'error');
+      }finally{clearTimeout(timeout);setRouteButtonsDisabled(false);}
+    }
+    let lastRouteRequestAt=0;
     function initMap(attempt){
       if(typeof L==='undefined'){if(attempt<20)setTimeout(function(){initMap(attempt+1);},300);return;}
       inlineMap = L.map('inline-map-box').setView([lat, lon], 16);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(inlineMap);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(inlineMap);
       L.marker([lat, lon]).addTo(inlineMap)
         .bindPopup('<b>Vị trí người gửi báo</b><br>' + lat + ', ' + lon + (acc !== null ? '<br>Sai số ±' + Math.round(acc) + ' m' : ''))
         .openPopup();
       if (acc !== null && acc > 0) L.circle([lat, lon], {radius: acc, weight: 1}).addTo(inlineMap);
     }
     initMap(0);
+    if(!destinationValid){routeMessage('Chưa thể tạo tuyến: tọa độ GPS của tin báo không hợp lệ hoặc nằm ngoài phạm vi Việt Nam.','error');setRouteButtonsDisabled(true);}
+    if(currentRouteButton)currentRouteButton.addEventListener('click',function(){
+      if(!destinationValid){routeMessage('Tin báo chưa có tọa độ GPS hợp lệ để làm điểm đến.','error');return;}
+      if(!navigator.geolocation){routeMessage('Trình duyệt không hỗ trợ định vị. Bạn có thể nhập điểm xuất phát thủ công.','error');if(manualRouteDetails)manualRouteDetails.open=true;return;}
+      setRouteButtonsDisabled(true);routeMessage('Đang lấy vị trí hiện tại của cán bộ…','loading');
+      navigator.geolocation.getCurrentPosition(function(position){
+        const startLat=position.coords.latitude,startLon=position.coords.longitude;
+        if(!validRoutePoint(startLat,startLon)){setRouteButtonsDisabled(false);routeMessage('Thiết bị trả về tọa độ ngoài phạm vi hỗ trợ. Hãy nhập điểm xuất phát thủ công.','error');if(manualRouteDetails)manualRouteDetails.open=true;return;}
+        originLatField.value=startLat.toFixed(6);originLonField.value=startLon.toFixed(6);requestRoute(startLat,startLon);
+      },function(error){
+        setRouteButtonsDisabled(false);
+        const message=error.code===1?'Bạn đã từ chối quyền GPS. Có thể nhập vị trí xuất phát thủ công bên dưới.':(error.code===3?'Không lấy được GPS kịp thời. Hãy thử lại hoặc nhập điểm xuất phát thủ công.':'Không lấy được vị trí GPS. Hãy thử lại hoặc nhập điểm xuất phát thủ công.');
+        routeMessage(message,'error');if(manualRouteDetails)manualRouteDetails.open=true;
+      },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    });
+    if(manualRouteButton)manualRouteButton.addEventListener('click',function(){
+      const startLat=parseFloat(originLatField.value),startLon=parseFloat(originLonField.value);
+      if(!validRoutePoint(startLat,startLon)){routeMessage('Tọa độ xuất phát chưa hợp lệ. Kiểm tra vĩ độ và kinh độ rồi thử lại.','error');return;}
+      requestRoute(startLat,startLon);
+    });
     const copyButton = document.getElementById('copy-coords-btn');
     if (copyButton) copyButton.addEventListener('click', async function () {
       const value = String(lat) + ', ' + String(lon);
